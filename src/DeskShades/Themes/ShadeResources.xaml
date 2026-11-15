@@ -1,0 +1,31 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--
+        Ressourcen der Shades auf dem Desktop (ShadeWindow, Drag-Vorschau).
+        Shades sehen in jedem Design gleich aus – ihr Aussehen stellt der Nutzer selbst ein.
+        Nur die Kontextmenüs folgen dem gewählten Design.
+    -->
+
+    <!-- Feste Farben (unabhängig vom Design) -->
+    <SolidColorBrush x:Key="ShadeAccentBrush" Color="#EB0000"/>
+    <SolidColorBrush x:Key="ShadeAccentHoverBrush" Color="#FF1A1A"/>
+    <SolidColorBrush x:Key="ShadeTextSecondaryBrush" Color="#8E9BAA"/>
+    <SolidColorBrush x:Key="ShadeBorderMutedBrush" Color="#36424D"/>
+
+    <!--
+        Schutz vor den impliziten Styles des Fluent-Designs: Fluent stylt u. a. jeden TextBlock,
+        jede Liste und jeden Scrollbereich. Leere Styles an dieser Stelle setzen die Elemente
+        im Shade auf die WPF-Standardoptik zurück.
+    -->
+    <Style TargetType="TextBlock"/>
+    <Style TargetType="ItemsControl"/>
+    <Style TargetType="ScrollViewer"/>
+    <Style TargetType="ScrollBar"/>
+    <Style TargetType="ContentControl"/>
+    <Style TargetType="Button"/>
+    <Style TargetType="RepeatButton"/>
+    <Style TargetType="Thumb"/>
+    <Style TargetType="ResizeGrip"/>
+
+</ResourceDictionary>

@@ -1,0 +1,180 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="clr-namespace:DeskShades.Controls">
+
+    <!--
+        Fluent (Windows 11): schlichtes Design auf Basis des WPF-Fluent-Themes (.NET 10).
+        ThemeService lädt davor PresentationFramework.Fluent (hell oder dunkel) und setzt die
+        Ds-Pinsel sowie Button/CheckBox/TextBox/ComboBox als Verweise auf die Fluent-Ressourcen.
+        Hier stehen nur die Styles, die Fluent nicht mitbringt. Fluent-Farben immer per
+        DynamicResource – die Fluent-Ressourcen liegen in einem anderen Dictionary.
+    -->
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Shared.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
+
+    <!-- Fluent-Scrollleisten liegen über dem Inhalt: Seiten rechts freihalten -->
+    <Thickness x:Key="DsPageMargin">0,0,16,0</Thickness>
+
+    <!-- Fenster: normale Windows-Titelleiste, Inhalt auf dem Fluent-Hintergrund -->
+    <Style x:Key="DsWindow" TargetType="{x:Type Window}">
+        <Setter Property="Background" Value="{DynamicResource ApplicationBackgroundBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+        <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Window}">
+                    <Border Background="{TemplateBinding Background}">
+                        <AdornerDecorator>
+                            <ContentPresenter Margin="{TemplateBinding Padding}"/>
+                        </AdornerDecorator>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Karten: runde Ecken, dünner Rahmen -->
+    <Style TargetType="{x:Type controls:CardBorder}">
+        <Setter Property="RoundedRadius" Value="8"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource DsCardStrokeBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="BackgroundBrush" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
+        <Setter Property="Padding" Value="16"/>
+        <Setter Property="Margin" Value="0,0,0,12"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type controls:CardBorder}">
+                    <ContentPresenter Margin="{TemplateBinding Padding}"/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="DsCard" TargetType="{x:Type controls:CardBorder}" BasedOn="{StaticResource {x:Type controls:CardBorder}}"/>
+
+    <!-- Navigationsbereich links: ohne eigene Fläche, wie die Navigation in den Windows-Einstellungen -->
+    <Style x:Key="DsSidebarPanel" TargetType="{x:Type controls:CardBorder}" BasedOn="{StaticResource {x:Type controls:CardBorder}}">
+        <Setter Property="BackgroundBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="0,8"/>
+        <Setter Property="Margin" Value="0"/>
+    </Style>
+
+    <Style x:Key="DsSectionHeader" TargetType="TextBlock">
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+        <Setter Property="Margin" Value="0,0,0,10"/>
+    </Style>
+
+    <!-- Navigationseintrag: Symbol (Tag) + Text, Auswahl mit Akzent-Strich links -->
+    <Style x:Key="DsNavRadioButton" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Height" Value="36"/>
+        <Setter Property="Margin" Value="4,2"/>
+        <Setter Property="Padding" Value="12,0"/>
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource DefaultControlFocusVisualStyle}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="bg" Background="Transparent" CornerRadius="4">
+                        <Grid>
+                            <Border x:Name="pill" Width="3" Height="16" CornerRadius="1.5" HorizontalAlignment="Left"
+                                    Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Collapsed"/>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{TemplateBinding Padding}">
+                                <Path x:Name="navIcon"
+                                      Data="{Binding Path=Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                      Stroke="{DynamicResource TextFillColorPrimaryBrush}"
+                                      StrokeThickness="1.2" Fill="Transparent"
+                                      Width="15" Height="15" Stretch="Uniform"
+                                      VerticalAlignment="Center" Margin="0,0,12,0" SnapsToDevicePixels="True"/>
+                                <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+                            <Setter TargetName="navIcon" Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+                            <Setter TargetName="pill" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Farbton-Regler: Spur kommt aus dem Fenster (Regenbogen dahinter), hier nur Griff und Bedienung -->
+    <Style x:Key="DsRainbowSliderThumb" TargetType="{x:Type Thumb}">
+        <Setter Property="OverridesDefaultStyle" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Thumb}">
+                    <Grid Width="20" Height="20">
+                        <Ellipse Fill="{DynamicResource ControlSolidFillColorDefaultBrush}"
+                                 Stroke="{DynamicResource ControlStrokeColorDefaultBrush}" StrokeThickness="1"/>
+                        <Ellipse x:Name="inner" Width="10" Height="10" Fill="{DynamicResource AccentFillColorDefaultBrush}"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="inner" Property="Width" Value="12"/>
+                            <Setter TargetName="inner" Property="Height" Value="12"/>
+                        </Trigger>
+                        <Trigger Property="IsDragging" Value="True">
+                            <Setter TargetName="inner" Property="Width" Value="8"/>
+                            <Setter TargetName="inner" Property="Height" Value="8"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="DsRainbowSlider" TargetType="{x:Type Slider}">
+        <Setter Property="Stylus.IsPressAndHoldEnabled" Value="False"/>
+        <Setter Property="MinHeight" Value="24"/>
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource DefaultControlFocusVisualStyle}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Slider}">
+                    <Grid VerticalAlignment="Center">
+                        <Track x:Name="PART_Track" MinHeight="{TemplateBinding MinHeight}">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Command="{x:Static Slider.DecreaseLarge}" Focusable="False">
+                                    <RepeatButton.Template>
+                                        <ControlTemplate TargetType="{x:Type RepeatButton}">
+                                            <Border Height="4" Background="Transparent"/>
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.DecreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb Style="{StaticResource DsRainbowSliderThumb}"/>
+                            </Track.Thumb>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Command="{x:Static Slider.IncreaseLarge}" Focusable="False">
+                                    <RepeatButton.Template>
+                                        <ControlTemplate TargetType="{x:Type RepeatButton}">
+                                            <Border Height="4" Background="Transparent"/>
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.IncreaseRepeatButton>
+                        </Track>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>

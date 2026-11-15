@@ -1,0 +1,443 @@
+{
+  "api": 10,
+  "version": 10,
+  "name": "DeskShades",
+  "id": "com.draco.deskshades",
+  "plugin_start_cmd": "%TP_PLUGIN_FOLDER%com.draco.deskshades\\DeskShades.TouchPortal.exe",
+  "plugin_start_cmd_windows": "%TP_PLUGIN_FOLDER%com.draco.deskshades\\DeskShades.TouchPortal.exe",
+  "configuration": {
+    "colorDark": "#5A1010",
+    "colorLight": "#C03030",
+    "parentCategory": "tools"
+  },
+  "settingsDescription": "Controls DeskShades (desktop shades). DeskShades must be installed; the plugin starts it if needed and reconnects automatically.",
+  "categories": [
+    {
+      "id": "com.draco.deskshades.cat.main",
+      "name": "DeskShades",
+      "imagepath": "%TP_PLUGIN_FOLDER%com.draco.deskshades/icon24.png",
+      "actions": [
+        {
+          "id": "com.draco.deskshades.action.all.visibility",
+          "name": "All shades: show / hide",
+          "name_de": "Alle Shades: ein-/ausblenden",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Show or hide all shades (shades set to \"always visible\" stay)."
+                  },
+                  {
+                    "lineFormat": "All shades: {$com.draco.deskshades.action.all.visibility.mode$}"
+                  }
+                ]
+              },
+              {
+                "language": "de",
+                "data": [
+                  {
+                    "lineFormat": "Alle Shades ein- oder ausblenden (Shades mit „Immer sichtbar“ bleiben)."
+                  },
+                  {
+                    "lineFormat": "Alle Shades: {$com.draco.deskshades.action.all.visibility.mode$}"
+                  }
+                ]
+              }
+            ]
+          },
+          "data": [
+            {
+              "id": "com.draco.deskshades.action.all.visibility.mode",
+              "type": "choice",
+              "default": "Toggle",
+              "valueChoices": [
+                "Show",
+                "Hide",
+                "Toggle"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "com.draco.deskshades.action.all.front",
+          "name": "All shades: bring to front",
+          "name_de": "Alle Shades: in den Vordergrund",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Bring all shades in front of all windows, or put them back on the desktop."
+                  },
+                  {
+                    "lineFormat": "All shades: {$com.draco.deskshades.action.all.front.mode$}"
+                  }
+                ]
+              },
+              {
+                "language": "de",
+                "data": [
+                  {
+                    "lineFormat": "Alle Shades vor alle Fenster holen oder zurück auf den Desktop legen."
+                  },
+                  {
+                    "lineFormat": "Alle Shades: {$com.draco.deskshades.action.all.front.mode$}"
+                  }
+                ]
+              }
+            ]
+          },
+          "data": [
+            {
+              "id": "com.draco.deskshades.action.all.front.mode",
+              "type": "choice",
+              "default": "Toggle",
+              "valueChoices": [
+                "Bring to front",
+                "Back to desktop",
+                "Toggle"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "com.draco.deskshades.action.shade.visibility",
+          "name": "Shade: show / hide",
+          "name_de": "Shade: ein-/ausblenden",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Show or hide a single shade."
+                  },
+                  {
+                    "lineFormat": "Show / hide shade {$com.draco.deskshades.action.shade.visibility.shade$} {$com.draco.deskshades.action.shade.visibility.mode$}"
+                  }
+                ]
+              },
+              {
+                "language": "de",
+                "data": [
+                  {
+                    "lineFormat": "Einen einzelnen Shade ein- oder ausblenden."
+                  },
+                  {
+                    "lineFormat": "Shade ein-/ausblenden {$com.draco.deskshades.action.shade.visibility.shade$} {$com.draco.deskshades.action.shade.visibility.mode$}"
+                  }
+                ]
+              }
+            ]
+          },
+          "data": [
+            {
+              "id": "com.draco.deskshades.action.shade.visibility.shade",
+              "type": "choice",
+              "default": "",
+              "valueChoices": []
+            },
+            {
+              "id": "com.draco.deskshades.action.shade.visibility.mode",
+              "type": "choice",
+              "default": "Toggle",
+              "valueChoices": [
+                "Show",
+                "Hide",
+                "Toggle"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "com.draco.deskshades.action.shade.front",
+          "name": "Shade: bring to front",
+          "name_de": "Shade: in den Vordergrund",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Bring a single shade in front of all windows for now, or back to the desktop."
+                  },
+                  {
+                    "lineFormat": "Bring shade to front {$com.draco.deskshades.action.shade.front.shade$} {$com.draco.deskshades.action.shade.front.mode$}"
+                  }
+                ]
+              },
+              {
+                "language": "de",
+                "data": [
+                  {
+                    "lineFormat": "Einen einzelnen Shade vorübergehend vor alle Fenster holen oder zurücklegen."
+                  },
+                  {
+                    "lineFormat": "Shade in den Vordergrund {$com.draco.deskshades.action.shade.front.shade$} {$com.draco.deskshades.action.shade.front.mode$}"
+                  }
+                ]
+              }
+            ]
+          },
+          "data": [
+            {
+              "id": "com.draco.deskshades.action.shade.front.shade",
+              "type": "choice",
+              "default": "",
+              "valueChoices": []
+            },
+            {
+              "id": "com.draco.deskshades.action.shade.front.mode",
+              "type": "choice",
+              "default": "Toggle",
+              "valueChoices": [
+                "Bring to front",
+                "Back to desktop",
+                "Toggle"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "com.draco.deskshades.action.shade.pin",
+          "name": "Shade: pin on top",
+          "name_de": "Shade: festpinnen",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Pin a single shade on top: it stays above all windows until unpinned."
+                  },
+                  {
+                    "lineFormat": "Pin shade on top {$com.draco.deskshades.action.shade.pin.shade$} {$com.draco.deskshades.action.shade.pin.mode$}"
+                  }
+                ]
+              },
+              {
+                "language": "de",
+                "data": [
+                  {
+                    "lineFormat": "Einen einzelnen Shade festpinnen: Er bleibt über allen Fenstern, bis er gelöst wird."
+                  },
+                  {
+                    "lineFormat": "Shade festpinnen {$com.draco.deskshades.action.shade.pin.shade$} {$com.draco.deskshades.action.shade.pin.mode$}"
+                  }
+                ]
+              }
+            ]
+          },
+          "data": [
+            {
+              "id": "com.draco.deskshades.action.shade.pin.shade",
+              "type": "choice",
+              "default": "",
+              "valueChoices": []
+            },
+            {
+              "id": "com.draco.deskshades.action.shade.pin.mode",
+              "type": "choice",
+              "default": "Toggle",
+              "valueChoices": [
+                "Pin on top",
+                "Unpin",
+                "Toggle"
+              ]
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "id": "com.draco.deskshades.event.running",
+          "name": "DeskShades running",
+          "format": "When DeskShades running turns $val",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "On",
+            "Off"
+          ],
+          "valueStateId": "com.draco.deskshades.state.running"
+        },
+        {
+          "id": "com.draco.deskshades.event.hidden",
+          "name": "All shades hidden",
+          "format": "When all shades hidden turns $val",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "On",
+            "Off"
+          ],
+          "valueStateId": "com.draco.deskshades.state.hidden"
+        },
+        {
+          "id": "com.draco.deskshades.event.front",
+          "name": "All shades in front",
+          "format": "When all shades in front turns $val",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "On",
+            "Off"
+          ],
+          "valueStateId": "com.draco.deskshades.state.front"
+        },
+        {
+          "id": "com.draco.deskshades.event.shade.pinned",
+          "name": "A shade is pinned on top",
+          "format": "When a shade is pinned on top",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Any shade"
+          ],
+          "valueStateId": "",
+          "localstates": [
+            {
+              "id": "com.draco.deskshades.event.shade.pinned.shade",
+              "name": "DeskShades shade name"
+            }
+          ]
+        },
+        {
+          "id": "com.draco.deskshades.event.shade.unpinned",
+          "name": "A shade is unpinned",
+          "format": "When a shade is unpinned",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Any shade"
+          ],
+          "valueStateId": "",
+          "localstates": [
+            {
+              "id": "com.draco.deskshades.event.shade.unpinned.shade",
+              "name": "DeskShades shade name"
+            }
+          ]
+        },
+        {
+          "id": "com.draco.deskshades.event.shade.shown",
+          "name": "A shade is shown",
+          "format": "When a shade is shown",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Any shade"
+          ],
+          "valueStateId": "",
+          "localstates": [
+            {
+              "id": "com.draco.deskshades.event.shade.shown.shade",
+              "name": "DeskShades shade name"
+            }
+          ]
+        },
+        {
+          "id": "com.draco.deskshades.event.shade.hidden",
+          "name": "A shade is hidden",
+          "format": "When a shade is hidden",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Any shade"
+          ],
+          "valueStateId": "",
+          "localstates": [
+            {
+              "id": "com.draco.deskshades.event.shade.hidden.shade",
+              "name": "DeskShades shade name"
+            }
+          ]
+        },
+        {
+          "id": "com.draco.deskshades.event.shade.front",
+          "name": "A shade comes to front",
+          "format": "When a shade comes to the front",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Any shade"
+          ],
+          "valueStateId": "",
+          "localstates": [
+            {
+              "id": "com.draco.deskshades.event.shade.front.shade",
+              "name": "DeskShades shade name"
+            }
+          ]
+        },
+        {
+          "id": "com.draco.deskshades.event.shade.back",
+          "name": "A shade goes back to the desktop",
+          "format": "When a shade goes back to the desktop",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Any shade"
+          ],
+          "valueStateId": "",
+          "localstates": [
+            {
+              "id": "com.draco.deskshades.event.shade.back.shade",
+              "name": "DeskShades shade name"
+            }
+          ]
+        }
+      ],
+      "states": [
+        {
+          "id": "com.draco.deskshades.state.running",
+          "type": "choice",
+          "valueChoices": [
+            "On",
+            "Off"
+          ],
+          "desc": "DeskShades | Running",
+          "default": "Off",
+          "parentGroup": "DeskShades"
+        },
+        {
+          "id": "com.draco.deskshades.state.hidden",
+          "type": "choice",
+          "valueChoices": [
+            "On",
+            "Off"
+          ],
+          "desc": "DeskShades | All shades hidden",
+          "default": "Off",
+          "parentGroup": "DeskShades"
+        },
+        {
+          "id": "com.draco.deskshades.state.front",
+          "type": "choice",
+          "valueChoices": [
+            "On",
+            "Off"
+          ],
+          "desc": "DeskShades | All shades in front",
+          "default": "Off",
+          "parentGroup": "DeskShades"
+        },
+        {
+          "id": "com.draco.deskshades.state.shadecount",
+          "type": "text",
+          "desc": "DeskShades | Number of shades",
+          "default": "0",
+          "parentGroup": "DeskShades"
+        }
+      ]
+    }
+  ]
+}

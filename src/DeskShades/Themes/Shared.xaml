@@ -1,0 +1,29 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Designunabhängige Ressourcen: bindet Fluent.xaml ein. -->
+
+    <!-- Rainbow Gradient Slider Track -->
+    <LinearGradientBrush x:Key="RainbowBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#FF0000" Offset="0.0"/>
+        <GradientStop Color="#FFFF00" Offset="0.17"/>
+        <GradientStop Color="#00FF00" Offset="0.33"/>
+        <GradientStop Color="#00FFFF" Offset="0.5"/>
+        <GradientStop Color="#0000FF" Offset="0.67"/>
+        <GradientStop Color="#FF00FF" Offset="0.83"/>
+        <GradientStop Color="#FF0000" Offset="1.0"/>
+    </LinearGradientBrush>
+
+    <!-- ================================================================= -->
+    <!-- NAVIGATION VECTOR ICON GEOMETRIES (SINGLE CRISP OUTLINES)         -->
+    <!-- ================================================================= -->
+    <StreamGeometry x:Key="GeometryNavHome">M 1,3 L 6,3 L 7.5,5 L 15,5 L 15,14 L 1,14 Z</StreamGeometry>
+    <StreamGeometry x:Key="GeometryNavGeneral">M 2,4 L 14,4 M 5,2 L 5,6 M 2,12 L 14,12 M 11,10 L 11,14 M 2,8 L 14,8 M 8,6 L 8,10</StreamGeometry>
+    <StreamGeometry x:Key="GeometryNavAppearance">M 1,2 L 15,2 L 15,11 L 1,11 Z M 5,14 L 11,14 M 8,11 L 8,14</StreamGeometry>
+    <StreamGeometry x:Key="GeometryNavLayout">M 2,2 L 14,2 L 14,14 L 2,14 Z M 2,8 L 14,8 M 8,2 L 8,14</StreamGeometry>
+    <StreamGeometry x:Key="GeometryNavOrganize">M 1,3 L 15,3 L 15,13 L 1,13 Z M 1,8 L 5,8 L 6.5,10.5 L 9.5,10.5 L 11,8 L 15,8</StreamGeometry>
+    <StreamGeometry x:Key="GeometryNavSnapshots">M 4,2 L 12,2 L 14,4 L 15,4 L 15,14 L 1,14 L 1,4 L 2,4 Z M 8,6 A 2.5,2.5 0 1,0 8,11 A 2.5,2.5 0 1,0 8,6 Z</StreamGeometry>
+    <StreamGeometry x:Key="GeometryNavRemote">M 2,2 L 7,2 L 7,7 L 2,7 Z M 9,2 L 14,2 L 14,7 L 9,7 Z M 2,9 L 7,9 L 7,14 L 2,14 Z M 9,9 L 14,9 L 14,14 L 9,14 Z</StreamGeometry>
+    <StreamGeometry x:Key="GeometryNavAbout">M 8,1 L 15,5 L 15,11 L 8,15 L 1,11 L 1,5 Z M 8,4.5 L 8,5.5 M 8,7.5 L 8,11.5</StreamGeometry>
+
+</ResourceDictionary>

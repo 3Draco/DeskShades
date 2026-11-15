@@ -1,0 +1,22 @@
+﻿<local:ThemedDialog x:Class="DeskShades.Views.InputDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:loc="clr-namespace:DeskShades.Services"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:DeskShades.Views"
+        Title="{Binding TitleText}"
+        Width="420"
+        SizeToContent="Height">
+    <StackPanel>
+        <TextBlock Text="{Binding PromptText}" TextWrapping="Wrap" Margin="0,0,0,8"
+                   Foreground="{StaticResource DsTextSecondaryBrush}"/>
+        <TextBox x:Name="InputTextBox" Style="{StaticResource DsTextBox}"
+                 Text="{Binding Answer, UpdateSourceTrigger=PropertyChanged}"/>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button Content="{loc:Loc Dialog_OK}" MinWidth="90" Height="32" Margin="0,0,10,0"
+                    Style="{StaticResource DsButtonPrimary}" IsDefault="True" Click="Ok_Click"/>
+            <Button Content="{loc:Loc Dialog_Cancel}" MinWidth="90" Height="32"
+                    Style="{StaticResource DsButtonSecondary}" IsCancel="True"/>
+        </StackPanel>
+    </StackPanel>
+</local:ThemedDialog>

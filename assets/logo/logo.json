@@ -1,0 +1,24 @@
+{
+  "name": "DeskShades",
+  "motif": "Desktop in Bereiche geteilt: links hoch, rechts zwei Felder",
+  "root": "../..",
+  "large":  [[12, 12, 22, 40, 4, 1.0], [38, 12, 14, 18, 4, 0.6], [38, 34, 14, 18, 4, 0.3]],
+  "small":  [[3, 3, 5, 10, 1, 1.0], [10, 3, 3, 4, 1, 0.75], [10, 9, 3, 4, 1, 0.5]],
+  "tray":   [[1, 1, 7, 14, 1.5, 1.0], [10, 1, 5, 6, 1.5, 0.75], [10, 9, 5, 6, 1.5, 0.5]],
+  "button": [[12, 12, 22, 40, 4, 1.0], [38, 12, 14, 18, 4, 0.75], [38, 34, 14, 18, 4, 0.5]],
+  "outputs": [
+    {"file": "src/DeskShades/app.ico", "type": "ico", "design": "app"},
+    {"file": "src/DeskShades/tray.ico", "type": "ico", "design": "tray"},
+    {"file": "src/DeskShades/tray-hidden.ico", "type": "ico", "design": "tray-grey"},
+    {"file": "src/DeskShades/logo.png", "type": "png", "design": "small", "size": 64},
+    {"file": "src/DeskShades.TouchPortal/icon24.png", "type": "png", "design": "tray", "size": 24},
+    {"file": "src/DeskShades.TouchPortal/buttons/deskshades.png", "type": "png", "design": "large", "size": 256},
+    {"file": "src/DeskShades.TouchPortal/buttons/deskshades-shown.png", "type": "png", "design": "button", "size": 256},
+    {"file": "src/DeskShades.TouchPortal/buttons/deskshades-hidden.png", "type": "png", "design": "button-grey", "size": 256},
+    {"file": "assets/logo/deskshades-256.png", "type": "png", "design": "app", "size": 256},
+    {"file": "assets/logo/deskshades-tray-48.png", "type": "png", "design": "tray", "size": 48},
+    {"file": "assets/logo/deskshades.svg", "type": "svg", "design": "large", "size": 256},
+    {"file": "assets/logo/deskshades-small.svg", "type": "svg", "design": "small", "size": 48},
+    {"file": "assets/logo/deskshades-tray.svg", "type": "svg", "design": "tray", "size": 48}
+  ]
+}

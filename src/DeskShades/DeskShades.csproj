@@ -1,0 +1,75 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>DeskShades</AssemblyName>
+    <RootNamespace>DeskShades</RootNamespace>
+    <StartupObject>DeskShades.Program</StartupObject>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- DPI-Modus steht bewusst im Manifest (WPF, Per-Monitor V2); die WinForms-Empfehlung SetHighDpiMode passt nicht -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+    <Version>1.0.0</Version>
+    <!-- Angaben in den Dateieigenschaften (Details) -->
+    <Product>DeskShades</Product>
+    <Company>3Draco</Company>
+    <Authors>3Draco</Authors>
+    <Copyright>Copyright © 2026 3Draco</Copyright>
+    <!-- Kein Git-Hash in der Produktversion (nur "1.0.0") -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <AssemblyTitle>DeskShades – desktop organizer</AssemblyTitle>
+    <Description>Organizes Windows desktop icons in tinted, semi-transparent boxes (shades).</Description>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <InformationalVersion>1.0.0</InformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DeskShades.Tests" />
+  </ItemGroup>
+
+  <!-- Steuerprotokoll, das auch das Touch-Portal-Plugin nutzt -->
+  <ItemGroup>
+    <Compile Include="..\Shared\ControlProtocol.cs" Link="Shared\ControlProtocol.cs" />
+    <Compile Include="..\Shared\ControlPipeClient.cs" Link="Shared\ControlPipeClient.cs" />
+    <Compile Include="..\Shared\LineReader.cs" Link="Shared\LineReader.cs" />
+  </ItemGroup>
+
+  <!-- Touch-Portal-Plugin mitbauen (kein Verweis auf dessen Code) und sein Paket neben DeskShades.exe legen -->
+  <ItemGroup>
+    <ProjectReference Include="..\DeskShades.TouchPortal\DeskShades.TouchPortal.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <Target Name="CopyTouchPortalPackage" AfterTargets="Build" BeforeTargets="CopyToLocalProgramFolder">
+    <MSBuild Projects="..\DeskShades.TouchPortal\DeskShades.TouchPortal.csproj" Targets="GetTouchPortalPackage" Properties="Configuration=$(Configuration)">
+      <Output TaskParameter="TargetOutputs" PropertyName="_DsTppPackage" />
+    </MSBuild>
+    <Copy SourceFiles="$(_DsTppPackage)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true"
+          Condition="Exists('$(_DsTppPackage)') AND '$([System.IO.Path]::GetFullPath($(_DsTppPackage)))' != '$([System.IO.Path]::GetFullPath($(OutDir)DeskShades.tpp))'" />
+  </Target>
+
+  <ItemGroup>
+    <Resource Include="app.ico" />
+    <Resource Include="logo.png" />
+    <None Update="app.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="tray.ico;tray-hidden.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="lang\**">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="shapes\**">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <!-- Persönliche Build-Ergänzungen (nicht im Repo, z.B. Kopie in einen lokalen Programmordner) -->
+  <Import Project="..\..\DeskShades.local.targets" Condition="Exists('..\..\DeskShades.local.targets')" />
+
+</Project>

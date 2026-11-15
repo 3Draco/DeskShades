@@ -1,0 +1,10 @@
+<Application x:Class="DeskShades.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <!-- Das Design (Fluent hell/dunkel + Themes/Fluent.xaml) lädt ThemeService beim Start. -->
+        <ResourceDictionary/>
+    </Application.Resources>
+</Application>
+

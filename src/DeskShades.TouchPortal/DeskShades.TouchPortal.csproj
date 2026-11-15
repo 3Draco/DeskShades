@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Touch-Portal-Plugin für DeskShades. Touch Portal startet die EXE (entry.tp, plugin_start_cmd_windows); sie
+    verbindet sich mit Touch Portal (127.0.0.1:12136) und über die Named Pipe mit DeskShades.
+    Nach dem Build entsteht $(OutDir)DeskShades.tpp (Zip mit Ordner com.draco.deskshades), das DeskShades.csproj
+    neben DeskShades.exe kopiert.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>DeskShades.TouchPortal</AssemblyName>
+    <RootNamespace>DeskShades.TouchPortal</RootNamespace>
+    <ApplicationIcon>..\DeskShades\app.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <!-- Angaben in den Dateieigenschaften (Details) -->
+    <Product>DeskShades</Product>
+    <Company>3Draco</Company>
+    <Authors>3Draco</Authors>
+    <Copyright>Copyright © 2026 3Draco</Copyright>
+    <!-- Kein Git-Hash in der Produktversion (nur "1.0.0") -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <AssemblyTitle>DeskShades Touch Portal plugin</AssemblyTitle>
+    <Description>Touch Portal plugin to control DeskShades.</Description>
+    <TppPluginId>com.draco.deskshades</TppPluginId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\ControlProtocol.cs" Link="Shared\ControlProtocol.cs" />
+    <Compile Include="..\Shared\ControlPipeClient.cs" Link="Shared\ControlPipeClient.cs" />
+    <Compile Include="..\Shared\LineReader.cs" Link="Shared\LineReader.cs" />
+    <None Update="entry.tp;icon24.png;buttons\*.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <Target Name="PackTouchPortalPlugin" AfterTargets="Build">
+    <PropertyGroup>
+      <_TppStage>$(IntermediateOutputPath)tpp\</_TppStage>
+      <_TppDir>$(_TppStage)$(TppPluginId)\</_TppDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <_TppFiles Include="$(OutDir)$(AssemblyName).exe;$(OutDir)$(AssemblyName).dll;$(OutDir)$(AssemblyName).runtimeconfig.json;$(OutDir)$(AssemblyName).deps.json;$(OutDir)entry.tp;$(OutDir)icon24.png" />
+      <!-- Farbige Button-Bilder (Plugin-Icons zeigt Touch Portal nur weiß) -->
+      <_TppButtons Include="$(OutDir)buttons\*.png" />
+    </ItemGroup>
+    <RemoveDir Directories="$(_TppStage)" />
+    <Copy SourceFiles="@(_TppFiles)" DestinationFolder="$(_TppDir)" />
+    <Copy SourceFiles="@(_TppButtons)" DestinationFolder="$(_TppDir)buttons\" />
+    <ZipDirectory SourceDirectory="$(_TppStage)" DestinationFile="$(OutDir)DeskShades.tpp" Overwrite="true" />
+  </Target>
+
+  <!-- Für DeskShades.csproj: wo das fertige Paket liegt -->
+  <Target Name="GetTouchPortalPackage" Returns="$(TargetDir)DeskShades.tpp" />
+
+</Project>

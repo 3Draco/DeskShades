@@ -1,0 +1,861 @@
+<local:ThemedWindow x:Class="DeskShades.Views.GlobalSettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:loc="clr-namespace:DeskShades.Services"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:DeskShades.Controls"
+        xmlns:local="clr-namespace:DeskShades.Views"
+        Title="DeskShades"
+        Height="700" Width="940"
+        MinHeight="580" MinWidth="800"
+        WindowStartupLocation="CenterScreen">
+
+
+            <!-- Main Window Layout -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="230"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Linke Navigationsleiste -->
+                <Grid Grid.Column="0" Margin="14,14,0,14">
+                    <controls:CardBorder Style="{StaticResource DsSidebarPanel}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- App Title / Logo -->
+                            <StackPanel Grid.Row="0" Margin="14,0,14,16">
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="38"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Image Grid.Column="0" Width="32" Height="32" HorizontalAlignment="Left" Source="/logo.png" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <!-- Wortmarke: erster Teil normal, zweiter halbfett, eine Farbe -->
+                                        <TextBlock FontSize="16" Foreground="{StaticResource DsTextPrimaryBrush}"><Run Text="Desk" FontWeight="Normal"/><Run Text="Shades" FontWeight="SemiBold"/></TextBlock>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- Navigation Tabs -->
+                            <StackPanel Grid.Row="1">
+                                <RadioButton x:Name="NavGeneral" Tag="{StaticResource GeometryNavGeneral}" Content="{loc:Loc Nav_General}" Style="{StaticResource DsNavRadioButton}" IsChecked="True" Checked="Nav_Checked"/>
+                                <RadioButton x:Name="NavHome" Tag="{StaticResource GeometryNavHome}" Content="{loc:Loc Nav_Home}" Style="{StaticResource DsNavRadioButton}" Checked="Nav_Checked"/>
+                                <RadioButton x:Name="NavAppearance" Tag="{StaticResource GeometryNavAppearance}" Content="{loc:Loc Nav_Appearance}" Style="{StaticResource DsNavRadioButton}" Checked="Nav_Checked"/>
+                                <RadioButton x:Name="NavLayout" Tag="{StaticResource GeometryNavLayout}" Content="{loc:Loc Nav_Layout}" Style="{StaticResource DsNavRadioButton}" Checked="Nav_Checked"/>
+                                <RadioButton x:Name="NavOrganize" Tag="{StaticResource GeometryNavOrganize}" Content="{loc:Loc Nav_Organize}" Style="{StaticResource DsNavRadioButton}" Checked="Nav_Checked"/>
+                                <RadioButton x:Name="NavSnapshots" Tag="{StaticResource GeometryNavSnapshots}" Content="{loc:Loc Nav_Snapshots}" Style="{StaticResource DsNavRadioButton}" Checked="Nav_Checked"/>
+                                <RadioButton x:Name="NavRemote" Tag="{StaticResource GeometryNavRemote}" Content="{loc:Loc Nav_Remote}" Style="{StaticResource DsNavRadioButton}" Checked="Nav_Checked"/>
+                                <RadioButton x:Name="NavAbout" Tag="{StaticResource GeometryNavAbout}" Content="{loc:Loc Nav_About}" Style="{StaticResource DsNavRadioButton}" Checked="Nav_Checked"/>
+                            </StackPanel>
+
+                            <!-- Footer Quick Actions -->
+                            <StackPanel Grid.Row="2" Margin="14,12,14,0">
+                                <Button x:Name="BtnCreateShade" Content="{loc:Loc Btn_CreateShade}" Height="34" Style="{StaticResource DsButtonPrimary}" Click="CreateNewShade_Click"/>
+                            </StackPanel>
+                        </Grid>
+                    </controls:CardBorder>
+                </Grid>
+
+        <!-- Rechter Inhaltsbereich -->
+        <Grid Grid.Column="1" Margin="22,18,22,18">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 1. HOME / ÜBERSICHT -->
+            <ScrollViewer x:Name="PageHome" Grid.Row="0" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                <StackPanel Margin="{StaticResource DsPageMargin}">
+                    <TextBlock Text="{loc:Loc Page_Home_Title}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource DsTextPrimaryBrush}" Margin="0,0,0,2"/>
+                    <TextBlock Text="{loc:Loc Page_Home_Sub}" Foreground="{StaticResource DsTextSecondaryBrush}" FontSize="11" Margin="0,0,0,16"/>
+
+                    <controls:CardBorder Style="{StaticResource DsCard}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="220"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Text="{loc:Loc Home_ActiveShades}" Style="{StaticResource DsSectionHeader}"/>
+
+                            <ListBox Grid.Row="1" x:Name="ShadesListBox" SelectionChanged="ShadesListBox_SelectionChanged" Background="{StaticResource DsInsetBrush}" BorderBrush="{StaticResource DsBorderMutedBrush}" BorderThickness="1" Padding="4">
+                                <ListBox.ItemTemplate>
+                                     <DataTemplate>
+                                        <Border Padding="10,8" Margin="0,2" CornerRadius="2" Background="{StaticResource DsSurfaceBrush}" BorderBrush="{StaticResource DsBorderMutedBrush}" BorderThickness="1">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock Text="{Binding Title}" Foreground="{StaticResource DsTextPrimaryBrush}" FontWeight="Bold" FontSize="13"/>
+                                                    <TextBlock Text="{Binding ItemCount, StringFormat={}{0} Items verknüpft}" Foreground="{StaticResource DsTextSecondaryBrush}" FontSize="10" Margin="0,2,0,0"/>
+                                                </StackPanel>
+                                                <Border Grid.Column="1" Background="{Binding BackgroundColorHex}" Width="28" Height="28" Margin="16,0,0,0" CornerRadius="2" BorderThickness="1" BorderBrush="{StaticResource DsBorderMutedBrush}" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </Border>
+                                     </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                                <Button x:Name="BtnEditShade" Content="{loc:Loc Btn_EditShade}" Width="90" Height="28" Margin="0,0,8,0" Style="{StaticResource DsButtonSecondary}" Click="EditSelectedShade_Click"/>
+                                <Button x:Name="BtnDeleteShade" Content="{loc:Loc Dialog_Delete}" Width="80" Height="28" Style="{StaticResource DsButtonDanger}" Click="DeleteSelectedShade_Click"/>
+                            </StackPanel>
+                        </Grid>
+                    </controls:CardBorder>
+
+                    <TextBlock Text="{loc:Loc Home_QuickActions}" Style="{StaticResource DsSectionHeader}" Margin="0,4,0,8"/>
+                    <WrapPanel Margin="0,0,0,15">
+                        <Button x:Name="BtnShowAll" Content="{loc:Loc Btn_ShowAll}" Height="30" Margin="0,0,8,8" Style="{StaticResource DsButtonSecondary}" Click="ShowAll_Click"/>
+                        <Button x:Name="BtnHideAll" Content="{loc:Loc Btn_HideAll}" Height="30" Margin="0,0,8,8" Style="{StaticResource DsButtonSecondary}" Click="HideAll_Click"/>
+                        <Button Content="{loc:Loc Btn_ShowTitles}" Height="30" Margin="0,0,8,8" Style="{StaticResource DsButtonSecondary}" Click="ShowAllTitles_Click"/>
+                        <Button Content="{loc:Loc Btn_HideTitles}" Height="30" Margin="0,0,8,8" Style="{StaticResource DsButtonSecondary}" Click="HideAllTitles_Click"/>
+                    </WrapPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- 2. FARBE & AUSSEHEN -->
+            <ScrollViewer x:Name="PageAppearance" Grid.Row="0" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                <StackPanel Margin="{StaticResource DsPageMargin}">
+                    <TextBlock Text="{loc:Loc Page_Appearance_Title}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource DsTextPrimaryBrush}" Margin="0,0,0,2"/>
+                    <TextBlock Text="{loc:Loc Page_Appearance_Sub}" Foreground="{StaticResource DsTextSecondaryBrush}" FontSize="11" Margin="0,0,0,16"/>
+
+                    <!-- Beschriftungen anzeigen -->
+                    <controls:CardBorder Style="{StaticResource DsCard}">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc Appearance_TitleSection}" Style="{StaticResource DsSectionHeader}"/>
+                            
+                            <!-- 3 Bildkarten / Modi -->
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Nie -->
+                                <Border Grid.Column="0" Margin="0,0,8,0" Background="{StaticResource DsInsetBrush}" CornerRadius="2" BorderBrush="{StaticResource DsBorderMutedBrush}" BorderThickness="1" Padding="8">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <Border Width="110" Height="55" Background="#121620" TextElement.Foreground="#E0E0E0" CornerRadius="2" Margin="0,0,0,6" BorderBrush="{StaticResource DsBorderMutedBrush}" BorderThickness="1">
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <TextBlock Text="📄" FontSize="16" Margin="0,0,6,0"/>
+                                                <TextBlock Text="🗑️" FontSize="16"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <RadioButton x:Name="RadioTitleNever" Content="{loc:Loc Settings_TitleMode_Never}" GroupName="TitleModeGroup" Foreground="{StaticResource DsTextPrimaryBrush}" HorizontalAlignment="Center" Checked="TitleModeRadio_Checked"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Bei Mouse-Over -->
+                                <Border Grid.Column="1" Margin="0,0,8,0" Background="{StaticResource DsInsetBrush}" CornerRadius="2" BorderBrush="{StaticResource DsBorderMutedBrush}" BorderThickness="1" Padding="8">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <Border Width="110" Height="55" Background="#121620" TextElement.Foreground="#E0E0E0" CornerRadius="2" Margin="0,0,0,6" BorderBrush="{StaticResource DsBorderMutedBrush}" BorderThickness="1">
+                                            <Grid>
+                                                <Border Height="16" Background="#28E60000" VerticalAlignment="Top" CornerRadius="2,2,0,0">
+                                                    <TextBlock Text="Shade" FontSize="8" FontWeight="Bold" Foreground="{StaticResource DsAccentHoverBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,10,0,0">
+                                                    <TextBlock Text="📄" FontSize="15" Margin="0,0,5,0"/>
+                                                    <TextBlock Text="🗑️" FontSize="15"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                        <RadioButton x:Name="RadioTitleHover" Content="{loc:Loc Settings_TitleMode_Hover}" GroupName="TitleModeGroup" Foreground="{StaticResource DsTextPrimaryBrush}" HorizontalAlignment="Center" Checked="TitleModeRadio_Checked"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Immer -->
+                                <Border Grid.Column="2" Background="{StaticResource DsInsetBrush}" CornerRadius="2" BorderBrush="{StaticResource DsBorderMutedBrush}" BorderThickness="1" Padding="8">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <Border Width="110" Height="55" Background="#121620" TextElement.Foreground="#E0E0E0" CornerRadius="2" Margin="0,0,0,6" BorderBrush="{StaticResource DsBorderMutedBrush}" BorderThickness="1">
+                                            <Grid>
+                                                <Border Height="16" Background="#E60000" VerticalAlignment="Top" CornerRadius="2,2,0,0">
+                                                    <TextBlock Text="Shade" FontSize="8" FontWeight="Bold" Foreground="#FFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,10,0,0">
+                                                    <TextBlock Text="📄" FontSize="15" Margin="0,0,5,0"/>
+                                                    <TextBlock Text="🗑️" FontSize="15"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                        <RadioButton x:Name="RadioTitleAlways" Content="{loc:Loc Settings_TitleMode_Always}" GroupName="TitleModeGroup" Foreground="{StaticResource DsTextPrimaryBrush}" HorizontalAlignment="Center" Checked="TitleModeRadio_Checked"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </StackPanel>
+                    </controls:CardBorder>
+
+                    <!-- Hintergrund-Stil und Farbe -->
+                    <controls:CardBorder Style="{StaticResource DsCard}">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{loc:Loc Appearance_TargetColor}" FontWeight="Bold" FontSize="11" Foreground="{StaticResource DsTextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <ComboBox Grid.Column="1" x:Name="ShadeTargetComboBox" Style="{StaticResource DsComboBox}" Height="28" SelectionChanged="ShadeTargetComboBox_SelectionChanged"/>
+                                <Border Grid.Column="2" x:Name="LiveColorPreview" Width="26" Height="26" Margin="8,0,0,0" CornerRadius="2" BorderThickness="1" BorderBrush="{StaticResource DsBorderMutedBrush}" Background="#88330505"/>
+                                <Button Grid.Column="3" Content="{loc:Loc Btn_Default}" Margin="8,0,0,0" Height="28" Style="{StaticResource DsButtonSecondary}" Click="ResetColorDefaults_Click"/>
+                            </Grid>
+
+                            <!-- 1. Transparenz Slider -->
+                            <Grid Margin="0,4,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="110"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="50"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{loc:Loc Appearance_Transparency}" Foreground="{StaticResource DsTextSecondaryBrush}" VerticalAlignment="Center"/>
+                                <Slider Grid.Column="1" x:Name="SliderOpacity" Minimum="5" Maximum="100" Value="55" VerticalAlignment="Center" ValueChanged="ColorSlider_ValueChanged"/>
+                                <TextBlock Grid.Column="2" Text="{Binding ElementName=SliderOpacity, Path=Value, StringFormat={}{0:F0}%}" Foreground="{StaticResource DsTextPrimaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <!-- 2. Farbintensität Slider -->
+                            <Grid Margin="0,4,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="110"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="50"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{loc:Loc Appearance_Intensity}" Foreground="{StaticResource DsTextSecondaryBrush}" VerticalAlignment="Center"/>
+                                <Slider Grid.Column="1" x:Name="SliderIntensity" Minimum="0" Maximum="100" Value="25" VerticalAlignment="Center" ValueChanged="ColorSlider_ValueChanged"/>
+                                <TextBlock Grid.Column="2" Text="{Binding ElementName=SliderIntensity, Path=Value, StringFormat={}{0:F0}%}" Foreground="{StaticResource DsTextPrimaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <!-- 3. Farbton (Hue) Slider mit Regenbogen -->
+                            <Grid Margin="0,4,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="110"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="50"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{loc:Loc Appearance_Hue}" Foreground="{StaticResource DsTextSecondaryBrush}" VerticalAlignment="Center"/>
+                                <Grid Grid.Column="1">
+                                    <Border Height="6" CornerRadius="2" Background="{StaticResource RainbowBrush}" VerticalAlignment="Center"/>
+                                    <Slider x:Name="SliderHue" Style="{StaticResource DsRainbowSlider}" Minimum="0" Maximum="360" Value="0" VerticalAlignment="Center" ValueChanged="ColorSlider_ValueChanged" Background="Transparent"/>
+                                </Grid>
+                                <TextBlock Grid.Column="2" Text="{Binding ElementName=SliderHue, Path=Value, StringFormat={}{0:F0}°}" Foreground="{StaticResource DsTextPrimaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <!-- 4. Sättigung Slider -->
+                            <Grid Margin="0,4,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="110"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="50"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{loc:Loc Appearance_Saturation}" Foreground="{StaticResource DsTextSecondaryBrush}" VerticalAlignment="Center"/>
+                                <Slider Grid.Column="1" x:Name="SliderSaturation" Minimum="0" Maximum="100" Value="80" VerticalAlignment="Center" ValueChanged="ColorSlider_ValueChanged"/>
+                                <TextBlock Grid.Column="2" Text="{Binding ElementName=SliderSaturation, Path=Value, StringFormat={}{0:F0}%}" Foreground="{StaticResource DsTextPrimaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <!-- Pipette & Farbpalette Buttons -->
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0" x:Name="BtnGlobalColorPicker" Content="{loc:Loc Btn_WindowsColorPicker}" Height="28" Style="{StaticResource DsButtonSecondary}" Click="GlobalColorPicker_Click"/>
+                                <Button Grid.Column="1" x:Name="BtnGlobalEyeDropper" Content="{loc:Loc Settings_ScreenEyeDropper}" Height="28" Margin="8,0,0,0" Padding="12,0" Style="{StaticResource DsButtonSecondary}" ToolTip="{loc:Loc Tip_EyeDropperScreen}" Click="GlobalEyeDropper_Click"/>
+                            </Grid>
+                        </StackPanel>
+                    </controls:CardBorder>
+
+                    <!-- Typografie & Schriften (Global) -->
+                    <controls:CardBorder Style="{StaticResource DsCard}">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc Appearance_TypographySection}" Style="{StaticResource DsSectionHeader}"/>
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{loc:Loc Settings_FontFamily}" Foreground="{StaticResource DsTextSecondaryBrush}" VerticalAlignment="Center"/>
+                                <ComboBox Grid.Column="1" x:Name="GlobalFontFamilyCombo" Style="{StaticResource DsComboBox}" Height="28" SelectionChanged="GlobalFontFamilyCombo_SelectionChanged"/>
+                            </Grid>
+
+                            <!-- Titel Schriftgröße -->
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="50"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{loc:Loc Settings_TitleFontSize}" Foreground="{StaticResource DsTextSecondaryBrush}" VerticalAlignment="Center"/>
+                                <Slider Grid.Column="1" x:Name="SliderGlobalTitleFontSize" Minimum="9" Maximum="22" Value="12" SmallChange="1" LargeChange="2" VerticalAlignment="Center" ValueChanged="FontSizeSlider_ValueChanged"/>
+                                <TextBlock Grid.Column="2" Text="{Binding ElementName=SliderGlobalTitleFontSize, Path=Value, StringFormat={}{0:F0} pt}" Foreground="{StaticResource DsTextPrimaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <!-- Icon Schriftgröße -->
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="50"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{loc:Loc ShadeDlg_ItemFontSize}" Foreground="{StaticResource DsTextSecondaryBrush}" VerticalAlignment="Center"/>
+                                <Slider Grid.Column="1" x:Name="SliderGlobalItemFontSize" Minimum="8" Maximum="18" Value="10" SmallChange="1" LargeChange="2" VerticalAlignment="Center" ValueChanged="FontSizeSlider_ValueChanged"/>
+                                <TextBlock Grid.Column="2" Text="{Binding ElementName=SliderGlobalItemFontSize, Path=Value, StringFormat={}{0:F0} pt}" Foreground="{StaticResource DsTextPrimaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <Grid Margin="0,2,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0" x:Name="BtnGlobalTitleTextColor" Content="{loc:Loc Settings_TitleTextColor}" Margin="0,0,4,0" Height="28" Style="{StaticResource DsButtonSecondary}" Click="GlobalTitleTextColor_Click"/>
+                                <Button Grid.Column="1" x:Name="BtnGlobalItemTextColor" Content="{loc:Loc Settings_ItemTextColor}" Margin="4,0,0,0" Height="28" Style="{StaticResource DsButtonSecondary}" Click="GlobalItemTextColor_Click"/>
+                            </Grid>
+                        </StackPanel>
+                    </controls:CardBorder>
+
+                    <!-- Umrandung & Rahmen-Design -->
+                    <controls:CardBorder Style="{StaticResource DsCard}">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc Appearance_BorderSection}" Style="{StaticResource DsSectionHeader}"/>
+                            <CheckBox x:Name="CheckShowBorder" Content="{loc:Loc Settings_ShowBorder}" Style="{StaticResource DsCheckBox}" Margin="0,0,0,10" Checked="TweakCheck_Changed" Unchecked="TweakCheck_Changed"/>
+                            
+                            <!-- Rahmenstärke -->
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="50"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{loc:Loc Settings_BorderThickness}" Foreground="{StaticResource DsTextSecondaryBrush}" VerticalAlignment="Center"/>
+                                <Slider Grid.Column="1" x:Name="SliderBorderThickness" Minimum="1" Maximum="8" Value="1" SmallChange="1" LargeChange="1" VerticalAlignment="Center" ValueChanged="BorderSlider_ValueChanged"/>
+                                <TextBlock Grid.Column="2" Text="{Binding ElementName=SliderBorderThickness, Path=Value, StringFormat={}{0:F0} px}" Foreground="{StaticResource DsTextPrimaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <!-- Rahmen Deckkraft / Opacity -->
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="50"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{loc:Loc Settings_BorderOpacity}" Foreground="{StaticResource DsTextSecondaryBrush}" VerticalAlignment="Center"/>
+                                <Slider Grid.Column="1" x:Name="SliderBorderOpacity" Minimum="0" Maximum="100" Value="50" SmallChange="5" LargeChange="10" VerticalAlignment="Center" ValueChanged="BorderSlider_ValueChanged"/>
+                                <TextBlock Grid.Column="2" Text="{Binding ElementName=SliderBorderOpacity, Path=Value, StringFormat={}{0:F0}%}" Foreground="{StaticResource DsTextPrimaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <!-- Rahmen Farbton (Hue) -->
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="50"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{loc:Loc Appearance_BorderHue}" Foreground="{StaticResource DsTextSecondaryBrush}" VerticalAlignment="Center"/>
+                                <Grid Grid.Column="1">
+                                    <Border Height="6" CornerRadius="2" Background="{StaticResource RainbowBrush}" VerticalAlignment="Center"/>
+                                    <Slider x:Name="SliderBorderHue" Style="{StaticResource DsRainbowSlider}" Minimum="0" Maximum="360" Value="0" VerticalAlignment="Center" ValueChanged="BorderSlider_ValueChanged" Background="Transparent"/>
+                                </Grid>
+                                <TextBlock Grid.Column="2" Text="{Binding ElementName=SliderBorderHue, Path=Value, StringFormat={}{0:F0}°}" Foreground="{StaticResource DsTextPrimaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <!-- Rahmen Sättigung -->
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="50"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{loc:Loc Appearance_BorderSaturation}" Foreground="{StaticResource DsTextSecondaryBrush}" VerticalAlignment="Center"/>
+                                <Slider Grid.Column="1" x:Name="SliderBorderSaturation" Minimum="0" Maximum="100" Value="80" VerticalAlignment="Center" ValueChanged="BorderSlider_ValueChanged"/>
+                                <TextBlock Grid.Column="2" Text="{Binding ElementName=SliderBorderSaturation, Path=Value, StringFormat={}{0:F0}%}" Foreground="{StaticResource DsTextPrimaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <!-- Rahmen Helligkeit -->
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="50"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{loc:Loc Appearance_BorderBrightness}" Foreground="{StaticResource DsTextSecondaryBrush}" VerticalAlignment="Center"/>
+                                <Slider Grid.Column="1" x:Name="SliderBorderIntensity" Minimum="0" Maximum="100" Value="90" VerticalAlignment="Center" ValueChanged="BorderSlider_ValueChanged"/>
+                                <TextBlock Grid.Column="2" Text="{Binding ElementName=SliderBorderIntensity, Path=Value, StringFormat={}{0:F0}%}" Foreground="{StaticResource DsTextPrimaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <!-- Eigene Rahmenfarbe wählen -->
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0" x:Name="BtnBorderColorPicker" Content="{loc:Loc Settings_BorderColor}" Height="28" Style="{StaticResource DsButtonSecondary}" Click="BorderColorPicker_Click"/>
+                                <Border Grid.Column="1" x:Name="BorderColorPreview" Width="28" Height="28" Margin="8,0,0,0" CornerRadius="2" BorderThickness="1" BorderBrush="{StaticResource DsBorderMutedBrush}" Background="#44FF4444"/>
+                            </Grid>
+                        </StackPanel>
+                    </controls:CardBorder>
+
+                    <!-- Schlagschatten (Drop Shadow) -->
+                    <controls:CardBorder Style="{StaticResource DsCard}">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc Appearance_ShadowSection}" Style="{StaticResource DsSectionHeader}"/>
+                            <CheckBox x:Name="CheckEnableShadow" Content="{loc:Loc Settings_EnableShadow}" Style="{StaticResource DsCheckBox}" Margin="0,0,0,10" Checked="ShadowCheck_Changed" Unchecked="ShadowCheck_Changed"/>
+                            
+                            <!-- Richtungs-Kompass / Winkel -->
+                            <Border Background="{StaticResource DsInsetBrush}" CornerRadius="2" BorderBrush="{StaticResource DsBorderMutedBrush}" BorderThickness="1" Padding="10" Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="90"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- Interaktives Richtungsrad -->
+                                    <controls:ShadowCompass Grid.Column="0" Angle="{Binding Value, ElementName=SliderShadowDirection}"/>
+
+                                    <!-- Winkel-Slider & Presets -->
+                                    <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                        <Grid Margin="0,0,0,4">
+                                            <TextBlock Text="{loc:Loc Settings_ShadowDirection}" Foreground="{StaticResource DsTextSecondaryBrush}" FontSize="11"/>
+                                            <TextBlock Text="{Binding ElementName=SliderShadowDirection, Path=Value, StringFormat={}{0:F0}°}" Foreground="{StaticResource DsAccentHoverBrush}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                        </Grid>
+                                        <Slider x:Name="SliderShadowDirection" Minimum="0" Maximum="360" Value="315" SmallChange="5" LargeChange="45" VerticalAlignment="Center" ValueChanged="ShadowDirectionSlider_ValueChanged"/>
+                                        
+                                        <WrapPanel Margin="0,4,0,0">
+                                            <Button Content="{loc:Loc Dir_BottomRight}" FontSize="10" Height="22" Padding="6,0" Margin="0,0,4,4" Style="{StaticResource DsButtonSecondary}" Click="GlobalDirPreset_BottomRight"/>
+                                            <Button Content="{loc:Loc Dir_BottomLeft}" FontSize="10" Height="22" Padding="6,0" Margin="0,0,4,4" Style="{StaticResource DsButtonSecondary}" Click="GlobalDirPreset_BottomLeft"/>
+                                            <Button Content="{loc:Loc Dir_TopRight}" FontSize="10" Height="22" Padding="6,0" Margin="0,0,4,4" Style="{StaticResource DsButtonSecondary}" Click="GlobalDirPreset_TopRight"/>
+                                            <Button Content="{loc:Loc Dir_TopLeft}" FontSize="10" Height="22" Padding="6,0" Margin="0,0,4,4" Style="{StaticResource DsButtonSecondary}" Click="GlobalDirPreset_TopLeft"/>
+                                            <Button Content="{loc:Loc Dir_Bottom}" FontSize="10" Height="22" Padding="6,0" Margin="0,0,4,4" Style="{StaticResource DsButtonSecondary}" Click="GlobalDirPreset_Bottom"/>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <!-- Schatten-Abstand / Tiefe -->
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="50"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{loc:Loc Settings_ShadowDepth}" Foreground="{StaticResource DsTextSecondaryBrush}" VerticalAlignment="Center"/>
+                                <Slider Grid.Column="1" x:Name="SliderShadowDepth" Minimum="0" Maximum="30" Value="5" SmallChange="1" LargeChange="5" VerticalAlignment="Center" ValueChanged="ShadowSlider_ValueChanged"/>
+                                <TextBlock Grid.Column="2" Text="{Binding ElementName=SliderShadowDepth, Path=Value, StringFormat={}{0:F0} px}" Foreground="{StaticResource DsTextPrimaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <!-- Schatten Weichheit / Blur -->
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="50"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{loc:Loc Settings_ShadowBlur}" Foreground="{StaticResource DsTextSecondaryBrush}" VerticalAlignment="Center"/>
+                                <Slider Grid.Column="1" x:Name="SliderShadowBlur" Minimum="0" Maximum="40" Value="14" SmallChange="1" LargeChange="5" VerticalAlignment="Center" ValueChanged="ShadowSlider_ValueChanged"/>
+                                <TextBlock Grid.Column="2" Text="{Binding ElementName=SliderShadowBlur, Path=Value, StringFormat={}{0:F0} px}" Foreground="{StaticResource DsTextPrimaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <!-- Schatten Deckkraft / Opacity -->
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="50"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{loc:Loc Settings_ShadowOpacity}" Foreground="{StaticResource DsTextSecondaryBrush}" VerticalAlignment="Center"/>
+                                <Slider Grid.Column="1" x:Name="SliderShadowOpacity" Minimum="10" Maximum="100" Value="55" SmallChange="5" LargeChange="10" VerticalAlignment="Center" ValueChanged="ShadowSlider_ValueChanged"/>
+                                <TextBlock Grid.Column="2" Text="{Binding ElementName=SliderShadowOpacity, Path=Value, StringFormat={}{0:F0}%}" Foreground="{StaticResource DsTextPrimaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <!-- Schattenfarbe Colorpicker -->
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0" x:Name="BtnShadowColorPicker" Content="{loc:Loc Btn_ShadowColor}" Height="28" Style="{StaticResource DsButtonSecondary}" Click="ShadowColorPicker_Click"/>
+                                <Border Grid.Column="1" x:Name="ShadowColorPreview" Width="28" Height="28" Margin="8,0,0,0" CornerRadius="2" BorderThickness="1" BorderBrush="{StaticResource DsBorderMutedBrush}" Background="#FF000000"/>
+                            </Grid>
+                        </StackPanel>
+                    </controls:CardBorder>
+
+                    <!-- Zusätzliche Tweaks -->
+                    <controls:CardBorder Style="{StaticResource DsCard}">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc Appearance_Tweaks}" Style="{StaticResource DsSectionHeader}"/>
+                            <CheckBox x:Name="CheckRoundedCorners" Content="{loc:Loc Settings_ShowRounded}" Style="{StaticResource DsCheckBox}" Margin="0,0,0,8" Checked="TweakCheck_Changed" Unchecked="TweakCheck_Changed"/>
+                            <CheckBox x:Name="CheckChamferCorners" Content="{loc:Loc Settings_Chamfered}" Style="{StaticResource DsCheckBox}" Margin="22,0,0,8"
+                                      IsEnabled="{Binding IsChecked, ElementName=CheckRoundedCorners}" Checked="TweakCheck_Changed" Unchecked="TweakCheck_Changed"/>
+                            <CheckBox x:Name="CheckFadeOnHover" Content="{loc:Loc Settings_FadeOnHover}" Style="{StaticResource DsCheckBox}" Margin="0,0,0,4" Checked="TweakCheck_Changed" Unchecked="TweakCheck_Changed"/>
+                        </StackPanel>
+                    </controls:CardBorder>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- 2. ALLGEMEIN & AUTOSTART -->
+            <ScrollViewer x:Name="PageGeneral" Grid.Row="0" VerticalScrollBarVisibility="Auto" Visibility="Visible">
+                <StackPanel Margin="{StaticResource DsPageMargin}">
+                    <TextBlock Text="{loc:Loc Page_General_Title}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource DsTextPrimaryBrush}" Margin="0,0,0,2"/>
+                    <TextBlock Text="{loc:Loc Page_General_Sub}" Foreground="{StaticResource DsTextSecondaryBrush}" FontSize="11" Margin="0,0,0,16"/>
+
+                    <!-- Spracheinstellung -->
+                    <controls:CardBorder Style="{StaticResource DsCard}">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc About_LanguageSection}" Style="{StaticResource DsSectionHeader}"/>
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="160"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{loc:Loc Lang_Select}" Foreground="{StaticResource DsTextSecondaryBrush}" VerticalAlignment="Center"/>
+                                <ComboBox Grid.Column="1" x:Name="LanguageComboBox" Style="{StaticResource DsComboBox}" Height="28" SelectionChanged="LanguageComboBox_SelectionChanged"/>
+                            </Grid>
+                            <TextBlock Text="{loc:Loc Lang_SelectNote}" Foreground="{StaticResource DsTextSecondaryBrush}" FontSize="10" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </controls:CardBorder>
+
+                    <!-- Design der Bedienfenster -->
+                    <controls:CardBorder Style="{StaticResource DsCard}">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc General_DesignSection}" Style="{StaticResource DsSectionHeader}"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="160"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{loc:Loc Settings_Theme}" Foreground="{StaticResource DsTextSecondaryBrush}" VerticalAlignment="Center"/>
+                                <ComboBox Grid.Column="1" x:Name="ThemeCombo" Style="{StaticResource DsComboBox}" Height="28" SelectionChanged="ThemeCombo_SelectionChanged">
+                                    <ComboBoxItem Content="{loc:Loc Theme_System}" Tag="System"/>
+                                    <ComboBoxItem Content="{loc:Loc Theme_Light}" Tag="Light"/>
+                                    <ComboBoxItem Content="{loc:Loc Theme_Dark}" Tag="Dark"/>
+                                </ComboBox>
+                            </Grid>
+                            <TextBlock x:Name="TxtThemeRestartHint" Text="{loc:Loc Settings_ThemeRestartHint}" Foreground="{StaticResource DsTextSecondaryBrush}"
+                                       TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </controls:CardBorder>
+
+                    <controls:CardBorder Style="{StaticResource DsCard}">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc General_WindowsSection}" Style="{StaticResource DsSectionHeader}"/>
+                            <CheckBox x:Name="CheckAutoStart" Content="{loc:Loc Settings_AutoStart}" Style="{StaticResource DsCheckBox}" FontWeight="SemiBold" Margin="0,0,0,10" IsChecked="{Binding Settings.AutoStartWithWindows}" Checked="CheckAutoStart_Changed" Unchecked="CheckAutoStart_Changed"/>
+                            <CheckBox x:Name="CheckAutoStartFast" Content="{loc:Loc Settings_AutoStartFast}" Style="{StaticResource DsCheckBox}" Margin="24,0,0,4" IsChecked="{Binding Settings.AutoStartFast}" IsEnabled="{Binding IsChecked, ElementName=CheckAutoStart}" Checked="CheckAutoStart_Changed" Unchecked="CheckAutoStart_Changed"/>
+                            <TextBlock Text="{loc:Loc Settings_AutoStartFastHint}" Foreground="{StaticResource DsTextSecondaryBrush}" TextWrapping="Wrap" Margin="24,0,0,10"/>
+                            <CheckBox x:Name="CheckAlwaysShowStartup" Content="{loc:Loc Settings_AlwaysShowStartup}" Style="{StaticResource DsCheckBox}" Margin="0,0,0,4" IsChecked="{Binding Settings.AlwaysShowOnStartup}"/>
+                        </StackPanel>
+                    </controls:CardBorder>
+
+                    <controls:CardBorder Style="{StaticResource DsCard}">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc General_QuickHideSection}" Style="{StaticResource DsSectionHeader}"/>
+                            <CheckBox x:Name="CheckDoubleClickToggle" Content="{loc:Loc Settings_DoubleClickToggle}" Style="{StaticResource DsCheckBox}" FontWeight="SemiBold" Margin="0,0,0,10" IsChecked="{Binding Settings.EnableDesktopDoubleClickToggle}"/>
+                            <CheckBox x:Name="CheckHideNativeIcons" Content="{loc:Loc Settings_HideNativeIcons}" Style="{StaticResource DsCheckBox}" Margin="20,0,0,4" IsChecked="{Binding Settings.HideNativeDesktopIconsWithShades}"/>
+                        </StackPanel>
+                    </controls:CardBorder>
+
+                    <!-- Peek Hotkey -->
+                    <controls:CardBorder Style="{StaticResource DsCard}">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc Settings_PeekTitle}" Style="{StaticResource DsSectionHeader}"/>
+                            <CheckBox x:Name="CheckEnablePeek" Content="{loc:Loc Settings_EnablePeek}" Style="{StaticResource DsCheckBox}" FontWeight="SemiBold" Margin="0,0,0,10" IsChecked="{Binding Settings.EnablePeek}"/>
+                            <Grid Margin="20,0,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="160"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{loc:Loc Settings_PeekHotkey}" Foreground="{StaticResource DsTextSecondaryBrush}" VerticalAlignment="Center"/>
+                                <ComboBox Grid.Column="1" x:Name="PeekHotkeyCombo" Style="{StaticResource DsComboBox}" Height="28" SelectionChanged="PeekHotkeyCombo_SelectionChanged">
+                                    <ComboBoxItem Content="{loc:Loc Hotkey_CtrlAltD}" Tag="Ctrl+Alt+D"/>
+                                    <ComboBoxItem Content="{loc:Loc Hotkey_CtrlAltSpace}" Tag="Ctrl+Alt+Space"/>
+                                    <ComboBoxItem Content="{loc:Loc Hotkey_CtrlShiftD}" Tag="Ctrl+Shift+D"/>
+                                    <ComboBoxItem Content="{loc:Loc Hotkey_WinShiftD}" Tag="Win+Shift+D"/>
+                                </ComboBox>
+                            </Grid>
+                        </StackPanel>
+                    </controls:CardBorder>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- 4. LAYOUT & EINRASTEN -->
+            <ScrollViewer x:Name="PageLayout" Grid.Row="0" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                <StackPanel Margin="{StaticResource DsPageMargin}">
+                    <TextBlock Text="{loc:Loc Page_Layout_Title}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource DsTextPrimaryBrush}" Margin="0,0,0,2"/>
+                    <TextBlock Text="{loc:Loc Page_Layout_Sub}" Foreground="{StaticResource DsTextSecondaryBrush}" FontSize="11" Margin="0,0,0,16"/>
+
+                    <controls:CardBorder Style="{StaticResource DsCard}">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc Layout_DockSection}" Style="{StaticResource DsSectionHeader}"/>
+                            <CheckBox x:Name="CheckEnableDocking" Content="{loc:Loc Settings_EnableDocking}" Style="{StaticResource DsCheckBox}" FontWeight="SemiBold" Margin="0,0,0,12" IsChecked="{Binding Settings.EnableDocking}"/>
+
+                            <Grid Margin="20,0,0,0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="80"/>
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:Loc Settings_DockGap}" Foreground="{StaticResource DsTextSecondaryBrush}" VerticalAlignment="Center" Margin="0,6"/>
+                                <TextBox Grid.Row="0" Grid.Column="1" x:Name="TextDockGap" Style="{StaticResource DsTextBox}" HorizontalContentAlignment="Center" Margin="0,4"/>
+
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:Loc Layout_SnapDistance}" Foreground="{StaticResource DsTextSecondaryBrush}" VerticalAlignment="Center" Margin="0,6"/>
+                                <TextBox Grid.Row="1" Grid.Column="1" x:Name="TextSnapDistance" Style="{StaticResource DsTextBox}" HorizontalContentAlignment="Center" Margin="0,4"/>
+                            </Grid>
+                        </StackPanel>
+                    </controls:CardBorder>
+
+                    <!-- Globale Symbolgröße (Skalierung) -->
+                    <controls:CardBorder Style="{StaticResource DsCard}">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc Layout_IconScaleSection}" Style="{StaticResource DsSectionHeader}"/>
+                            <Grid Margin="0,4,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="60"/>
+                                </Grid.ColumnDefinitions>
+                                <Slider Grid.Column="0" x:Name="GlobalIconScaleSlider" Minimum="50" Maximum="300" Value="100" SmallChange="10" LargeChange="25" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" Text="{Binding ElementName=GlobalIconScaleSlider, Path=Value, StringFormat={}{0:F0}%}" Foreground="{StaticResource DsAccentHoverBrush}" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+                            <Button x:Name="BtnApplyScale" Content="{loc:Loc Btn_ApplyScaleAll}" Width="230" Height="28" HorizontalAlignment="Left" Margin="0,4,0,0" Style="{StaticResource DsButtonSecondary}" Click="ApplyGlobalIconScale_Click"/>
+                        </StackPanel>
+                    </controls:CardBorder>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- 5. SORTIEREN & INBOX -->
+            <ScrollViewer x:Name="PageOrganize" Grid.Row="0" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                <StackPanel Margin="{StaticResource DsPageMargin}">
+                    <TextBlock Text="{loc:Loc Page_Organize_Title}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource DsTextPrimaryBrush}" Margin="0,0,0,2"/>
+                    <TextBlock Text="{loc:Loc Page_Organize_Sub}" Foreground="{StaticResource DsTextSecondaryBrush}" FontSize="11" Margin="0,0,0,16"/>
+
+                    <controls:CardBorder Style="{StaticResource DsCard}">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc Organize_InboxSection}" Style="{StaticResource DsSectionHeader}"/>
+                            <CheckBox x:Name="CheckAutoOrganize" Content="{loc:Loc Settings_EnableAutoOrganize}" Style="{StaticResource DsCheckBox}" FontWeight="SemiBold" Margin="0,0,0,10" IsChecked="{Binding Settings.EnableAutoOrganize}"/>
+                            <TextBlock Text="{loc:Loc Organize_InboxHint}" Foreground="{StaticResource DsTextSecondaryBrush}" TextWrapping="Wrap" Margin="20,0,0,12" FontSize="11"/>
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{loc:Loc Organize_MainInbox}" Foreground="{StaticResource DsTextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <ComboBox Grid.Column="1" x:Name="MainInboxCombo" Style="{StaticResource DsComboBox}" Height="28" SelectionChanged="MainInboxCombo_SelectionChanged"/>
+                            </Grid>
+                            <TextBlock Text="{loc:Loc Organize_RulesHint}" Foreground="{StaticResource DsTextSecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,0" FontSize="11"/>
+                        </StackPanel>
+                    </controls:CardBorder>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- 6. SNAPSHOTS & SICHERUNGEN -->
+            <ScrollViewer x:Name="PageSnapshots" Grid.Row="0" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                <StackPanel Margin="{StaticResource DsPageMargin}">
+                    <TextBlock Text="{loc:Loc Page_Snapshots_Title}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource DsTextPrimaryBrush}" Margin="0,0,0,2"/>
+                    <TextBlock Text="{loc:Loc Page_Snapshots_Sub}" Foreground="{StaticResource DsTextSecondaryBrush}" FontSize="11" Margin="0,0,0,16"/>
+
+                    <!-- Manuelle Snapshots -->
+                    <controls:CardBorder Style="{StaticResource DsCard}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="180"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0" Margin="0,0,0,10">
+                                <TextBlock Text="{loc:Loc Snapshots_ManualSection}" Style="{StaticResource DsSectionHeader}" VerticalAlignment="Center"/>
+                                <Button x:Name="BtnCreateSnapshot" Content="{loc:Loc Snapshots_CreateNew}" Height="26" Padding="10,0" HorizontalAlignment="Right" Style="{StaticResource DsButtonPrimary}" Click="CreateSnapshot_Click"/>
+                            </Grid>
+
+                            <ListBox Grid.Row="1" x:Name="SnapshotsListBox" Background="{StaticResource DsInsetBrush}" BorderBrush="{StaticResource DsBorderMutedBrush}" BorderThickness="1" Padding="4">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="10,6" Margin="0,2" CornerRadius="2" Background="{StaticResource DsSurfaceBrush}" BorderBrush="{StaticResource DsBorderMutedBrush}" BorderThickness="1">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock Text="{Binding Name}" Foreground="{StaticResource DsTextPrimaryBrush}" FontWeight="SemiBold" FontSize="12"/>
+                                                    <TextBlock Foreground="{StaticResource DsTextSecondaryBrush}" FontSize="10" Margin="0,2,0,0">
+                                                        <Run Text="{Binding CreatedAt, StringFormat={}{0:dd.MM.yyyy HH:mm}}"/>
+                                                        <Run Text=" · "/>
+                                                        <Run Text="{Binding ShadeCount, StringFormat={}{0} Shades}"/>
+                                                        <Run Text=" · "/>
+                                                        <Run Text="{Binding ScreenResolution}"/>
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                                <Button x:Name="BtnRestoreSnapshot" Content="{loc:Loc Dialog_Restore}" Width="120" Height="28" Margin="0,0,8,0" Style="{StaticResource DsButtonSecondary}" Click="RestoreSnapshot_Click"/>
+                                <Button x:Name="BtnDeleteSnapshot" Content="{loc:Loc Dialog_Delete}" Width="80" Height="28" Style="{StaticResource DsButtonDanger}" Click="DeleteSnapshot_Click"/>
+                            </StackPanel>
+                        </Grid>
+                    </controls:CardBorder>
+
+                    <!-- Automatische tägliche Backups -->
+                    <controls:CardBorder Style="{StaticResource DsCard}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="140"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Text="{loc:Loc Snapshots_AutoSection}" Style="{StaticResource DsSectionHeader}"/>
+
+                            <ListBox Grid.Row="1" x:Name="BackupsListBox" Background="{StaticResource DsInsetBrush}" BorderBrush="{StaticResource DsBorderMutedBrush}" BorderThickness="1" Padding="4">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="10,6" Margin="0,2" CornerRadius="2" Background="{StaticResource DsSurfaceBrush}" BorderBrush="{StaticResource DsBorderMutedBrush}" BorderThickness="1">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock Text="{Binding Name}" Foreground="{StaticResource DsTextPrimaryBrush}" FontWeight="SemiBold" FontSize="11"/>
+                                                    <TextBlock Foreground="{StaticResource DsTextSecondaryBrush}" FontSize="10" Margin="0,2,0,0">
+                                                        <Run Text="{Binding CreatedAt, StringFormat={}{0:dd.MM.yyyy HH:mm}}"/>
+                                                        <Run Text=" · "/>
+                                                        <Run Text="{Binding ShadeCount, StringFormat={}{0} Shades}"/>
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                                <Button x:Name="BtnRestoreBackup" Content="{loc:Loc Btn_RestoreBackup}" Width="160" Height="28" Style="{StaticResource DsButtonSecondary}" Click="RestoreBackup_Click"/>
+                            </StackPanel>
+                        </Grid>
+                    </controls:CardBorder>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- 7. FERNSTEUERUNG & TOUCH PORTAL -->
+            <ScrollViewer x:Name="PageRemote" Grid.Row="0" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                <StackPanel Margin="{StaticResource DsPageMargin}">
+                    <TextBlock Text="{loc:Loc Page_Remote_Title}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource DsTextPrimaryBrush}" Margin="0,0,0,2"/>
+                    <TextBlock Text="{loc:Loc Page_Remote_Sub}" Foreground="{StaticResource DsTextSecondaryBrush}" FontSize="11" Margin="0,0,0,16"/>
+
+                    <!-- Touch Portal: Plugin-Import -->
+                    <controls:CardBorder Style="{StaticResource DsCard}">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc About_TouchPortalSection}" Style="{StaticResource DsSectionHeader}"/>
+                            <TextBlock Text="{loc:Loc About_TouchPortalNote}" TextWrapping="Wrap" Foreground="{StaticResource DsTextSecondaryBrush}" FontSize="11" Margin="0,0,0,10"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="TouchPortalStatus" Grid.Column="0" TextWrapping="Wrap" Foreground="{StaticResource DsTextPrimaryBrush}" VerticalAlignment="Center"/>
+                                <Button x:Name="BtnInstallTouchPortal" Grid.Column="1" Height="30" MinWidth="160" Margin="8,0,0,0" Style="{StaticResource DsButtonSecondary}" Click="InstallTouchPortal_Click"/>
+                            </Grid>
+                        </StackPanel>
+                    </controls:CardBorder>
+
+                    <!-- Fernsteuerung per Kommandozeile (Touch Portal, Stream Deck, Verknüpfungen) -->
+                    <controls:CardBorder Style="{StaticResource DsCard}">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc About_CommandsSection}" Style="{StaticResource DsSectionHeader}"/>
+                            <TextBlock Text="{loc:Loc About_CommandsNote}" TextWrapping="Wrap" Foreground="{StaticResource DsTextSecondaryBrush}" FontSize="11" Margin="0,0,0,10"/>
+                            <ItemsControl x:Name="CommandList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="170"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{Binding Label}" TextWrapping="Wrap" Foreground="{StaticResource DsTextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBox Grid.Column="1" Text="{Binding Display, Mode=OneWay}" ToolTip="{Binding CopyText}" IsReadOnly="True" Style="{StaticResource DsTextBox}" FontFamily="Consolas" FontSize="11" Height="28" VerticalContentAlignment="Center"/>
+                                            <Button Grid.Column="2" Content="{loc:Loc Btn_Copy}" Tag="{Binding CopyText}" Height="28" MinWidth="80" Margin="8,0,0,0" Style="{StaticResource DsButtonSecondary}" Click="CopyCommand_Click"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </controls:CardBorder>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- 8. ÜBER DeskShades & SPRACHE -->
+            <ScrollViewer x:Name="PageAbout" Grid.Row="0" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                <StackPanel Margin="{StaticResource DsPageMargin}">
+                    <TextBlock Text="{loc:Loc Page_About_Title}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource DsTextPrimaryBrush}" Margin="0,0,0,2"/>
+                    <TextBlock Text="{loc:Loc Page_About_Sub}" Foreground="{StaticResource DsTextSecondaryBrush}" FontSize="11" Margin="0,0,0,16"/>
+
+                    <controls:CardBorder Style="{StaticResource DsCard}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <TextBlock FontSize="15" Foreground="{StaticResource DsTextPrimaryBrush}"><Run Text="Desk" FontWeight="Normal"/><Run Text="Shades" FontWeight="SemiBold"/></TextBlock>
+                                <TextBlock x:Name="TxtAboutVersion" Text="" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource DsTextSecondaryBrush}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                            </StackPanel>
+                            <TextBlock Text="{loc:Loc About_Description}" Foreground="{StaticResource DsTextPrimaryBrush}" Margin="0,0,0,12" FontSize="12"/>
+                            
+                            <TextBlock Text="{loc:Loc About_FeaturesTitle}" Style="{StaticResource DsSectionHeader}"/>
+                            <TextBlock Text="{loc:Loc About_Feature1}" Foreground="{StaticResource DsTextSecondaryBrush}" Margin="10,2,0,2" FontSize="11"/>
+                            <TextBlock Text="{loc:Loc About_Feature2}" Foreground="{StaticResource DsTextSecondaryBrush}" Margin="10,2,0,2" FontSize="11"/>
+                            <TextBlock Text="{loc:Loc About_Feature3}" Foreground="{StaticResource DsTextSecondaryBrush}" Margin="10,2,0,2" FontSize="11"/>
+                            <TextBlock Text="{loc:Loc About_Feature4}" Foreground="{StaticResource DsTextSecondaryBrush}" Margin="10,2,0,2" FontSize="11"/>
+                            <TextBlock Text="{loc:Loc About_Feature5}" Foreground="{StaticResource DsTextSecondaryBrush}" Margin="10,2,0,2" FontSize="11"/>
+                            <TextBlock Text="{loc:Loc About_Feature6}" Foreground="{StaticResource DsTextSecondaryBrush}" Margin="10,2,0,2" FontSize="11"/>
+                            <TextBlock Text="{loc:Loc About_Feature7}" Foreground="{StaticResource DsTextSecondaryBrush}" Margin="10,2,0,2" FontSize="11"/>
+                        </StackPanel>
+                    </controls:CardBorder>
+
+                    <!-- Unterstützen: Buy Me a Coffee (Markenfarben, unabhängig vom Design) -->
+                    <controls:CardBorder Style="{StaticResource DsCard}">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc About_SupportSection}" Style="{StaticResource DsSectionHeader}"/>
+                            <TextBlock Text="{loc:Loc About_SupportNote}" Foreground="{StaticResource DsTextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                            <Button x:Name="BtnBuyMeACoffee" HorizontalAlignment="Left" Cursor="Hand" Click="BuyMeACoffee_Click" ToolTip="https://buymeacoffee.com/svendracoa">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Bg" Background="#FFDD00" CornerRadius="8" Padding="16,8">
+                                            <TextBlock Text="☕ Buy me a coffee" Foreground="#000000" FontWeight="SemiBold" FontSize="13"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bg" Property="Background" Value="#FFE94D"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </StackPanel>
+                    </controls:CardBorder>
+
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- FOOTER -->
+            <Border Grid.Row="1" BorderBrush="{StaticResource DsBorderMutedBrush}" BorderThickness="0,1,0,0" Padding="0,12,0,0" Margin="0,10,0,0">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="BtnSaveAndApply" Content="{loc:Loc Btn_SaveAndApply}" Width="170" Height="32" Margin="0,0,10,0" Style="{StaticResource DsButtonPrimary}" Click="SaveAndApply_Click" IsDefault="True"/>
+                        <Button x:Name="BtnClose" Content="{loc:Loc Dialog_Cancel}" Width="90" Height="32" Style="{StaticResource DsButtonSecondary}" Click="Close_Click" IsCancel="True"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+            </Grid>
+</local:ThemedWindow>
+

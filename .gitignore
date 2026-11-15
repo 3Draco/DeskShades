@@ -1,0 +1,27 @@
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.idea/
+*.log
+
+# Lokale Fehler-Aufnahmen, Logs und Veröffentlichungen
+fehler/
+*.mp4
+publish/
+
+# Ausgemusterte Dateien (nur lokal aufbewahrt)
+_old/
+__pycache__/
+
+# Eigene Aufgabenliste (nur lokal)
+TODO.md
+
+# Nur fuer den Entwickler: lokale Kopie nach jedem Build, Startskript
+DeskShades.local.targets
+tools/copy-local.ps1
+start.bat
+
+# Veroeffentlichung und Setup (tools/build-installer.ps1)
+artifacts/
