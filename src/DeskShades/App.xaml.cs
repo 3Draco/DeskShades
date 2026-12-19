@@ -416,9 +416,32 @@ namespace DeskShades
             _hookService = new DesktopHookService();
             _hookService.DesktopDoubleClicked += OnDesktopDoubleClicked;
             _hookService.DesktopMouseUp += OnDesktopMouseUp;
-            // Klick auf den Desktop hebt die Auswahl in den Shades auf (wie bei Desktop-Icons)
-            _hookService.DesktopMouseDown += () => Dispatcher.BeginInvoke(() => ShadeWindow.ClearSelectionInAllShades());
+            // Klick auf den Desktop hebt die Auswahl in den Shades auf (wie bei Desktop-Icons, Strg behält sie);
+            // ein dort begonnener Auswahlrahmen markiert auch Shade-Icons
+            _hookService.DesktopMouseDown += (x, y) => Dispatcher.BeginInvoke(() =>
+            {
+                if ((System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) == 0) ShadeWindow.ClearSelectionInAllShades();
+                ShadeWindow.BeginDesktopSelection(x, y);
+            });
+            _hookService.DesktopDragMoved += OnDesktopDragMoved;
             _hookService.Start();
+        }
+
+        // Letzte Mausposition beim Rahmenziehen auf dem Desktop; der Hook liefert jede Bewegung, der UI-Thread
+        // verarbeitet nur die jeweils neueste
+        private long _desktopDragPoint;
+        private int _desktopDragPending;
+
+        private void OnDesktopDragMoved(int x, int y)
+        {
+            Interlocked.Exchange(ref _desktopDragPoint, ((long)x << 32) | (uint)y);
+            if (Interlocked.Exchange(ref _desktopDragPending, 1) == 1) return;
+            Dispatcher.BeginInvoke(() =>
+            {
+                Interlocked.Exchange(ref _desktopDragPending, 0);
+                long point = Interlocked.Read(ref _desktopDragPoint);
+                ShadeWindow.UpdateDesktopSelection((int)(point >> 32), (int)point);
+            });
         }
 
         /// <summary>
@@ -429,6 +452,7 @@ namespace DeskShades
         {
             Dispatcher.BeginInvoke(() =>
             {
+                ShadeWindow.EndDesktopSelection();
                 foreach (var delayMs in new[] { 60, 300, 1000 })
                 {
                     var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(delayMs) };

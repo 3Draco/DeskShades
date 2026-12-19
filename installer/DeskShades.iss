@@ -89,8 +89,10 @@ var
   ResultCode, Waited: Integer;
 begin
   if not CheckForMutexes('{#AppMutex}') then Exit;
+  // Als ursprünglicher Benutzer: läuft das Setup per „Als Administrator ausführen“, würde sonst die
+  // EXE aus dem benutzerbeschreibbaren Programmordner erhöht gestartet
   if FileExists(Exe) then
-    Exec(Exe, '--exit', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    ExecAsOriginalUser(Exe, '--exit', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Waited := 0;
   while CheckForMutexes('{#AppMutex}') and (Waited < 10000) do
   begin
@@ -125,8 +127,9 @@ begin
   if (CurStep = ssPostInstall) and WizardIsTaskSelected('touchportal') then
   begin
     if IsDotNet10Installed then
-      // Öffnet den Import-Dialog von Touch Portal
-      ShellExec('open', ExpandConstant('{app}\DeskShades.tpp'), '', '', SW_SHOWNORMAL, ewNoWait, ResultCode)
+      // Öffnet den Import-Dialog von Touch Portal - als ursprünglicher Benutzer, sonst startet ein noch
+      // nicht laufendes Touch Portal ggf. erhöht
+      ShellExecAsOriginalUser('open', ExpandConstant('{app}\DeskShades.tpp'), '', '', SW_SHOWNORMAL, ewNoWait, ResultCode)
     else
       MsgBox(CustomMessage('NoDotNetForPlugin'), mbInformation, MB_OK);
   end;
@@ -147,6 +150,8 @@ begin
   if CurUninstallStep = usUninstall then
   begin
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{#AppName}');
+    // Programmpfad für das Touch-Portal-Plugin (einziger Eintrag dort)
+    RegDeleteKeyIncludingSubkeys(HKCU, 'Software\{#AppName}');
     Exec(ExpandConstant('{sys}\schtasks.exe'), '/Delete /TN "{#AppName} Autostart (' + GetUserNameString + ')" /F',
       '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   end;

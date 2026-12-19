@@ -63,6 +63,45 @@ namespace DeskShades.Services
         }
 
         [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        private static extern uint GetWindowThreadProcessId(IntPtr hWnd, IntPtr processId);
+
+        [DllImport("kernel32.dll")]
+        private static extern uint GetCurrentThreadId();
+
+        [DllImport("user32.dll")]
+        private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
+
+        [DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+        /// <summary>
+        /// Holt das Fenster in den Vordergrund (Tastaturfokus), auch wenn gerade ein anderes Programm (z.B. der
+        /// Explorer-Desktop) vorne ist. Windows lässt das sonst nur dem Prozess mit der letzten Eingabe zu; kurz an
+        /// den Eingabe-Thread des Vordergrundfensters gehängt gilt die Eingabe als gemeinsam.
+        /// </summary>
+        public static void ForceForeground(Window window)
+        {
+            var hwnd = new WindowInteropHelper(window).Handle;
+            if (hwnd == IntPtr.Zero) return;
+            var foreground = GetForegroundWindow();
+            uint foregroundThread = foreground != IntPtr.Zero ? GetWindowThreadProcessId(foreground, IntPtr.Zero) : 0;
+            uint ownThread = GetCurrentThreadId();
+            bool attached = foregroundThread != 0 && foregroundThread != ownThread && AttachThreadInput(ownThread, foregroundThread, true);
+            try
+            {
+                SetForegroundWindow(hwnd);
+                window.Activate();
+            }
+            finally
+            {
+                if (attached) AttachThreadInput(ownThread, foregroundThread, false);
+            }
+        }
+
+        [DllImport("user32.dll")]
         private static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
 
         private const uint WM_SYSCOMMAND = 0x0112;

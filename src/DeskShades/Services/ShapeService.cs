@@ -29,7 +29,15 @@ namespace DeskShades.Services
             ["slanted_box"] = "M 45,8 L 504,8 L 467,504 L 8,504 Z"
         };
 
-        private static readonly ConcurrentDictionary<string, (DateTime LastModified, Geometry Geometry)> GeometryCache = new(StringComparer.OrdinalIgnoreCase);
+        // Geometry null = Datei ließ sich nicht laden; wird gemerkt, sonst versucht jedes Layout es erneut
+        private static readonly ConcurrentDictionary<string, (DateTime LastModified, Geometry? Geometry)> GeometryCache = new(StringComparer.OrdinalIgnoreCase);
+
+        // Grenzen für Formdateien: Die Form wird auf die Shade-Größe gezogen, mehr braucht es nie. Ohne Grenze
+        // legt ein riesiges Bild oder eine präparierte SVG die Oberfläche bei jedem Start lahm.
+        private const long MaxTextShapeBytes = 1024 * 1024;
+        private const long MaxImageShapeBytes = 50L * 1024 * 1024;
+        private const long MaxImageShapePixels = 100_000_000;
+        private static readonly TimeSpan RegexTimeout = TimeSpan.FromMilliseconds(200);
 
         /// <summary>
         /// Rechteck mit abgeschrägten Ecken in genau dieser Größe (0,0 bis width,height), damit Füllung und
@@ -129,7 +137,7 @@ namespace DeskShades.Services
 
                     case ".path":
                     case ".txt":
-                        var pathData = File.ReadAllText(fullPath).Trim();
+                        var pathData = ReadTextShape(fullPath).Trim();
                         result = Geometry.Parse(pathData);
                         break;
 
@@ -141,17 +149,15 @@ namespace DeskShades.Services
                         break;
                 }
 
-                if (result != null)
-                {
-                    result.Freeze();
-                    GeometryCache[fullPath] = (lastWrite, result);
-                }
+                result?.Freeze();
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[ShapeService] Fehler beim Laden der Form {fullPath}: {ex.Message}");
+                result = null;
             }
 
+            GeometryCache[fullPath] = (lastWrite, result);
             return result;
         }
 
@@ -213,12 +219,18 @@ namespace DeskShades.Services
 
         #region SVG Parsing
 
+        private static string ReadTextShape(string filePath)
+        {
+            if (new FileInfo(filePath).Length > MaxTextShapeBytes) throw new InvalidDataException("Formdatei zu groß.");
+            return File.ReadAllText(filePath);
+        }
+
         private static Geometry? LoadGeometryFromSvg(string filePath)
         {
-            var content = File.ReadAllText(filePath);
+            var content = ReadTextShape(filePath);
 
             // Suche nach path d="..."
-            var match = Regex.Match(content, @"<path[^>]*\sd=[""']([^""']+)[""']", RegexOptions.IgnoreCase);
+            var match = Regex.Match(content, @"<path[^>]*\sd=[""']([^""']+)[""']", RegexOptions.IgnoreCase, RegexTimeout);
             if (match.Success)
             {
                 var d = match.Groups[1].Value;
@@ -226,11 +238,11 @@ namespace DeskShades.Services
             }
 
             // Suche nach polygon points="..."
-            var polyMatch = Regex.Match(content, @"<polygon[^>]*\spoints=[""']([^""']+)[""']", RegexOptions.IgnoreCase);
+            var polyMatch = Regex.Match(content, @"<polygon[^>]*\spoints=[""']([^""']+)[""']", RegexOptions.IgnoreCase, RegexTimeout);
             if (polyMatch.Success)
             {
                 var pointsStr = polyMatch.Groups[1].Value.Trim();
-                var parts = Regex.Split(pointsStr, @"[\s,]+").Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => double.Parse(p, System.Globalization.CultureInfo.InvariantCulture)).ToList(); // SVG nutzt immer "." als Dezimaltrenner
+                var parts = Regex.Split(pointsStr, @"[\s,]+", RegexOptions.None, RegexTimeout).Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => double.Parse(p, System.Globalization.CultureInfo.InvariantCulture)).ToList(); // SVG nutzt immer "." als Dezimaltrenner
                 if (parts.Count >= 6)
                 {
                     var streamGeom = new StreamGeometry();
@@ -259,26 +271,46 @@ namespace DeskShades.Services
         /// Analysiert eine PNG-Datei und extrahiert alle Außenkonturen aller separaten Formteile
         /// (Connected Components / Inseln) in ein sauberes, geschlossenes Vektor-Polygon (StreamGeometry).
         /// </summary>
-        private const int MaxTraceSize = 1024;
+        internal const int MaxTraceSize = 1024;
+
+        /// <summary>
+        /// Lädt ein Formbild höchstens <paramref name="maxSide"/> Pixel groß. Die Größe kommt aus dem Dateikopf, dekodiert
+        /// wird gleich verkleinert – sonst belegte z.B. ein 12000×8000-Poster als Form beim Laden Hunderte MB.
+        /// Zu große Dateien bzw. Pixelzahlen werden abgelehnt (InvalidDataException).
+        /// </summary>
+        internal static BitmapSource LoadImageDownscaled(string path, int maxSide)
+        {
+            if (new FileInfo(path).Length > MaxImageShapeBytes) throw new InvalidDataException("Formbild zu groß.");
+
+            int width, height;
+            using (var stream = File.OpenRead(path))
+            {
+                var frame = BitmapFrame.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None);
+                width = frame.PixelWidth;
+                height = frame.PixelHeight;
+            }
+            if (width <= 0 || height <= 0 || (long)width * height > MaxImageShapePixels) throw new InvalidDataException("Formbild zu groß.");
+
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.UriSource = new Uri(path, UriKind.Absolute);
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            if (Math.Max(width, height) > maxSide)
+            {
+                // Nur eine Seite setzen, das Seitenverhältnis bleibt erhalten
+                if (width >= height) bitmap.DecodePixelWidth = maxSide;
+                else bitmap.DecodePixelHeight = maxSide;
+            }
+            bitmap.EndInit();
+            bitmap.Freeze();
+            return bitmap;
+        }
 
         private static Geometry? TracePngContour(string pngPath)
         {
-            var uri = new Uri(pngPath, UriKind.Absolute);
-            var bitmap = new BitmapImage();
-            bitmap.BeginInit();
-            bitmap.UriSource = uri;
-            bitmap.CacheOption = BitmapCacheOption.OnLoad;
-            bitmap.EndInit();
-
-            // Läuft beim ersten Laden auf dem UI-Thread: sehr große Bilder (4K/8K) vorher verkleinern.
+            // Läuft beim ersten Laden auf dem UI-Thread: sehr große Bilder (4K/8K) verkleinert laden.
             // Die Form wird per Stretch="Fill" auf die Shade-Größe gezogen, die Pixelgröße spielt keine Rolle.
-            BitmapSource source = bitmap;
-            int longestSide = Math.Max(bitmap.PixelWidth, bitmap.PixelHeight);
-            if (longestSide > MaxTraceSize)
-            {
-                double scale = (double)MaxTraceSize / longestSide;
-                source = new TransformedBitmap(bitmap, new ScaleTransform(scale, scale));
-            }
+            var source = LoadImageDownscaled(pngPath, MaxTraceSize);
 
             // In Bgra32 konvertieren für direkten Pixelzugriff
             var converted = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);

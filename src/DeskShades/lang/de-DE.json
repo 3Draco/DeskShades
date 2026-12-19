@@ -181,6 +181,7 @@
     "Undo_NotInRecycleBin": "nicht mehr im Papierkorb gefunden",
     "Undo_TargetExists": "am Ziel liegt schon ein Element mit diesem Namen",
     "Undo_SourceMissing": "Element existiert nicht mehr",
+    "Undo_KeptCopy": "nur kopiert – das Original ist noch vorhanden (Verknüpfungen im Ordner oder Löschen nicht möglich)",
     "Undo_FolderMissing": "Ursprungsordner existiert nicht mehr",
     "Organize_NoInbox": "(keine)",
     "Organize_RulesHint": "Shades oder Tabs mit Regeln (z.B. .stl) bekommen passende Dateien zuerst – die Haupt-Inbox nur den Rest. Regeln legst du im Shade-Dialog oder per Rechtsklick auf einen Tab fest.",

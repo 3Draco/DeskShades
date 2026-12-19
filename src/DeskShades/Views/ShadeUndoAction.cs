@@ -257,8 +257,7 @@ namespace DeskShades.Views
             var dir = Path.GetDirectoryName(to);
             if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return loc.Get("Undo_FolderMissing");
             PreventInboxRouting(to);
-            FileTransferService.TransferToDesktop(from, to, move: true);
-            return null;
+            return FileTransferService.TransferToDesktop(from, to, move: true) ? null : loc.Get("Undo_KeptCopy");
         }
 
         private static bool Exists(string path) => File.Exists(path) || Directory.Exists(path);

@@ -6,7 +6,7 @@
 
 Organize your Windows desktop icons in tinted, semi-transparent boxes ("shades") – a modern, lightweight desktop organizer.
 
-Version: 1.0.0 | Developer: 3Draco
+Version: 1.1.0 | Developer: 3Draco
 
 <p align="center">
   <img src="assets/screenshots/desktop-preview.png" width="900" alt="DeskShades on the desktop: four shades in different colours, one showing icons only" />
@@ -31,10 +31,13 @@ Version: 1.0.0 | Developer: 3Draco
 
 3. **Explorer-like behaviour**
    - Drag & drop like on the desktop: Ctrl copies, Shift moves, right-drag asks; name clashes become `Report (2).pdf`.
+   - Images and links from a web browser (or attachments from a mail program) can be dropped straight onto a shade: Windows saves them on the desktop as usual and the shade takes them over.
    - Selection across all shades, keyboard navigation, F2 rename, Del / Shift+Del, Ctrl+C/X/V, Ctrl+Z/Y (undo history of the session).
+   - A selection rectangle can start inside a shade or on the free desktop and span several shades; afterwards Ctrl+C, Del etc. act on the selected shade icons.
    - Native Explorer context menu on icons, "New" menu and "Paste shortcut" on free space.
    - Recycle Bin, This PC, Network and Control Panel can live in a shade; the Recycle Bin icon shows empty/full.
-   - Only files that lie directly on the desktop are ever moved or deleted. Drives and linked targets (e.g. "User files" = the whole profile, folders on other drives) are only referenced.
+   - Only files that lie directly on the desktop are ever moved or deleted. Drives and linked targets (e.g. "User files" = the whole profile, folders on other drives) are only referenced – *Delete* and *Cut* in the context menu only remove them from the shade, Ctrl+X copies them.
+   - Moving a folder from another drive deletes the original only after everything was copied; if that is not possible (e.g. links inside the folder), the original is kept and it stays a copy.
 
 4. **Snapping and layout**
    - Magnetic docking to screen edges and other shades, flush alignment of stacked shades, configurable gap.
@@ -59,7 +62,8 @@ Version: 1.0.0 | Developer: 3Draco
    - Autostart with Windows, optionally as "fast start" via the Task Scheduler.
    - German and English, more languages as JSON files in `lang\`.
    - Window design: like Windows, light or dark (Windows 11 Fluent look). Shades look the same in every design.
-   - Error log: `%AppData%\DeskShades\error.log`.
+   - Error log: `%AppData%\DeskShades\error.log` – it can contain local paths and file names; check it before sharing it.
+   - Custom shapes are limited in size (images up to 50 MB / 100 megapixels, SVG and path files up to 1 MB) so a broken or huge file can't freeze DeskShades.
 
 ---
 
@@ -110,6 +114,7 @@ For Stream Deck, shortcuts or scripts:
 - Button images: Touch Portal shows plugin icons only in white. Coloured images for buttons are in `%AppData%\TouchPortal\plugins\com.draco.deskshades\buttons\`: `deskshades.png` (logo), `deskshades-shown.png` (red) and `deskshades-hidden.png` (grey). For a button that shows the state, add two events "When All shades hidden turns On/Off" with *Change button visuals → Icon*.
 - If DeskShades is not running, an "all shades" action starts it.
 - Plugin log: `%AppData%\DeskShades\touchportal.log`.
+- **Security note:** run Touch Portal as a normal user, not "as administrator". Touch Portal keeps its plugins in a folder your user account can write to (`%AppData%\TouchPortal\plugins`), so with an elevated Touch Portal any program running under your account could replace a plugin and get administrator rights. This applies to all Touch Portal plugins, not only to DeskShades. The plugin still works with an elevated Touch Portal and starts DeskShades without administrator rights.
 
 ---
 

@@ -134,29 +134,51 @@ namespace DeskShades.Views
 
         // ArrangeItems läuft bei jedem Resize - Maske daher nur einmal pro Datei(stand) laden und analysieren.
         private static readonly Dictionary<string, MaskInfo> MaskCache = new(StringComparer.OrdinalIgnoreCase);
+        // Dateien (Stand), die keine Bildmaske liefern (.path/.svg, defekt, zu groß) - nicht bei jedem Resize neu versuchen
+        private static readonly Dictionary<string, DateTime> MaskFailures = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Formbild verkleinert (wie die Kontur in <see cref="ShapeService"/>) als GDI-Bitmap für die Pixelabfrage.</summary>
+        private static System.Drawing.Bitmap LoadMaskBitmap(string path)
+        {
+            var source = new System.Windows.Media.Imaging.FormatConvertedBitmap(
+                ShapeService.LoadImageDownscaled(path, ShapeService.MaxTraceSize), System.Windows.Media.PixelFormats.Bgra32, null, 0);
+            int width = source.PixelWidth, height = source.PixelHeight;
+            var bmp = new System.Drawing.Bitmap(width, height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            var data = bmp.LockBits(new System.Drawing.Rectangle(0, 0, width, height),
+                System.Drawing.Imaging.ImageLockMode.WriteOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            try
+            {
+                // Bgra32 entspricht im Speicher Format32bppArgb
+                source.CopyPixels(Int32Rect.Empty, data.Scan0, data.Stride * height, data.Stride);
+            }
+            finally
+            {
+                bmp.UnlockBits(data);
+            }
+            return bmp;
+        }
 
         private static MaskInfo? GetMaskInfo(string? shapePath)
         {
             if (string.IsNullOrWhiteSpace(shapePath)) return null;
 
+            string? fullPath = null;
+            DateTime lastWrite = default;
             try
             {
-                var fullPath = Path.IsPathRooted(shapePath)
+                fullPath = Path.IsPathRooted(shapePath)
                     ? shapePath
                     : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, shapePath);
                 if (!File.Exists(fullPath)) return null;
 
-                var lastWrite = File.GetLastWriteTimeUtc(fullPath);
+                lastWrite = File.GetLastWriteTimeUtc(fullPath);
                 if (MaskCache.TryGetValue(fullPath, out var cached) && cached.LastWriteUtc == lastWrite)
                 {
                     return cached;
                 }
+                if (MaskFailures.TryGetValue(fullPath, out var failedStand) && failedStand == lastWrite) return null;
 
-                System.Drawing.Bitmap bmp;
-                using (var img = System.Drawing.Image.FromFile(fullPath))
-                {
-                    bmp = new System.Drawing.Bitmap(img);
-                }
+                var bmp = LoadMaskBitmap(fullPath);
 
                 // Prüfen, ob die Maske sowohl dunkle (Body) als auch weiße (Safe Area) Pixel hat
                 bool hasWhite = false;
@@ -207,6 +229,7 @@ namespace DeskShades.Views
             }
             catch
             {
+                if (fullPath != null && lastWrite != default) MaskFailures[fullPath] = lastWrite;
                 return null;
             }
         }

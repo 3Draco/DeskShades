@@ -192,7 +192,10 @@ namespace DeskShades.Views
             var created = new List<string>();
             foreach (var source in sources)
             {
-                var name = LocalizationService.Instance.Format("Shortcut_Name", DesktopIconManager.GetShellDisplayName(source)) + ".lnk";
+                // Anzeigenamen wie „Daten (D:)“ oder Netzlaufwerke mit „\“ sind keine gültigen Dateinamen
+                // („:“ legte sonst einen alternativen Datenstrom an)
+                var name = FileTransferService.SanitizeFileName(
+                    LocalizationService.Instance.Format("Shortcut_Name", DesktopIconManager.GetShellDisplayName(source)), "Shortcut") + ".lnk";
                 var path = FileTransferService.GetUniqueTargetPath(desktop, name, isDirectory: false);
                 app.RegisterManualDrop(Path.GetFileName(path));
                 try

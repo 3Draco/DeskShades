@@ -54,7 +54,14 @@ namespace DeskShades.Views
         internal static bool IsOnDesktop(string path)
         {
             if (VirtualShellItems.IsVirtual(path)) return false;
-            var dir = Path.GetDirectoryName(path.TrimEnd(Path.DirectorySeparatorChar));
+            // Normalisieren: „Desktop\..“ (= Benutzerprofil) bzw. „Desktop\.“ (= Desktop selbst) aus Zwischenablage
+            // oder Drag-Daten galten sonst als Datei auf dem Desktop und wären löschbar gewesen
+            // Relative Pfade nie (würden gegen das zufällige Arbeitsverzeichnis aufgelöst)
+            if (!Path.IsPathFullyQualified(path)) return false;
+            string full;
+            try { full = Path.GetFullPath(path); }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) { return false; }
+            var dir = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(full));
             return string.Equals(dir, Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), StringComparison.OrdinalIgnoreCase)
                 || string.Equals(dir, Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory), StringComparison.OrdinalIgnoreCase);
         }
@@ -125,17 +132,13 @@ namespace DeskShades.Views
         {
             _dragEntries = GetDropEntries(e.Data);
             _rightButtonDrop = (e.KeyStates & System.Windows.DragDropKeyStates.RightMouseButton) != 0;
-            if (_dragEntries.Count > 0)
+            e.Effects = ChooseDropEffectOrForward(e);
+            if (e.Effects != WpfDragDropEffects.None)
             {
                 ExpandForDrag();
-                e.Effects = ChooseDropEffectOrForward(e);
                 var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
                 var screenPt = PointToScreen(e.GetPosition(this));
                 DropTargetHelperService.DragEnter(hwnd, e.Data, screenPt, e.Effects);
-            }
-            else
-            {
-                e.Effects = WpfDragDropEffects.None;
             }
             e.Handled = true;
         }
@@ -143,27 +146,115 @@ namespace DeskShades.Views
         private void ShadeWindow_DragOver(object sender, WpfDragEventArgs e)
         {
             _dragEntries ??= GetDropEntries(e.Data);
-            if (_dragEntries.Count > 0)
+            e.Effects = ChooseDropEffectOrForward(e);
+            if (e.Effects != WpfDragDropEffects.None)
             {
-                e.Effects = ChooseDropEffectOrForward(e);
                 var screenPt = PointToScreen(e.GetPosition(this));
                 DropTargetHelperService.DragOver(e.Data, screenPt, e.Effects);
             }
-            else
-            {
-                e.Effects = WpfDragDropEffects.None;
-            }
             e.Handled = true;
+        }
+
+        private static string UserDesktopPath => Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+
+        private bool IsForwardingToDesktop =>
+            _shellDropTarget != null && string.Equals(_shellDropTarget.Path, UserDesktopPath, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Browser &amp; Co. liefern keine Dateien, sondern Dateiinhalte (Bild aus dem Browser) oder Links. Das übernimmt
+        /// das echte Drop-Ziel des Desktop-Ordners: Es legt wie beim Ablegen auf dem Desktop die Datei bzw. eine
+        /// Internetverknüpfung an und bestimmt den Effekt. Lehnt der Desktop ab, lehnt auch der Shade ab.
+        /// </summary>
+        private WpfDragDropEffects ForwardToDesktop(WpfDragEventArgs e)
+        {
+            if (_shellDropTarget != null && !IsForwardingToDesktop) ReleaseShellDropTarget();
+            var comData = DropTargetHelperService.GetComDataObject(e.Data);
+            if (comData == null) return WpfDragDropEffects.None;
+
+            _shellDropTarget ??= ShellDropTarget.Create(UserDesktopPath, new System.Windows.Interop.WindowInteropHelper(this).Handle);
+            if (_shellDropTarget == null) return WpfDragDropEffects.None;
+            var device = PointToScreen(e.GetPosition(this));
+            return (WpfDragDropEffects)_shellDropTarget.DragOver(comData, (int)e.KeyStates, (int)device.X, (int)device.Y, (int)e.AllowedEffects);
+        }
+
+        /// <summary>
+        /// Nach einem an den Desktop weitergereichten Drop: die neu entstandenen Desktop-Dateien in diesen Shade
+        /// aufnehmen. Meist legt der Desktop sie schon während des Drops an, manche Quellen liefern verzögert.
+        /// </summary>
+        /// <param name="expectedNames">Von der Quelle angekündigte Dateinamen (FileGroupDescriptor); null = unbekannt (z.B. Link).</param>
+        private async Task AdoptNewDesktopFilesAsync(HashSet<string> before, WpfPoint dropPoint, IReadOnlyCollection<string>? expectedNames)
+        {
+            var app = (App)System.Windows.Application.Current;
+            // Der Desktop hängt bei Namensgleichheit " (2)" an: verglichen wird ohne diesen Zusatz
+            static string Stem(string name) => System.Text.RegularExpressions.Regex.Replace(
+                Path.GetFileNameWithoutExtension(name), @" \(\d+\)$", "") + Path.GetExtension(name);
+            var expected = expectedNames?.Select(Stem).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            for (int attempt = 0; attempt < 15; attempt++)
+            {
+                // Nur Angekündigtes übernehmen - sonst landete z.B. ein gleichzeitig fertiger Download mit im Shade
+                var created = Directory.EnumerateFileSystemEntries(UserDesktopPath)
+                    .Where(p => !before.Contains(p) && !Path.GetFileName(p).Equals("desktop.ini", StringComparison.OrdinalIgnoreCase))
+                    .Where(p => expected == null || expected.Contains(Stem(Path.GetFileName(p))))
+                    .ToList();
+                if (created.Count > 0)
+                {
+                    // Nicht zusätzlich von der Inbox einsortieren lassen
+                    foreach (var path in created) app.RegisterManualDrop(Path.GetFileName(path));
+                    var undo = ShadeUndoAction.Begin("Import", created);
+                    foreach (var path in created.Where(File.Exists)) undo.FileCreated(path);
+                    DragDropLogger.Log($"[{Shade.Title}] Vom Desktop-Ziel angelegt: {string.Join(", ", created.Select(Path.GetFileName))}");
+                    await ImportPathsAsync(created, new HashSet<string>(), move: false, dropPoint, undo: undo);
+                    undo.Commit();
+                    return;
+                }
+                await Task.Delay(200);
+            }
+            DragDropLogger.Log($"[{Shade.Title}] Weitergereichter Drop: keine neue Datei auf dem Desktop gefunden.");
+        }
+
+        /// <summary>
+        /// Oberste Dateinamen aus "FileGroupDescriptorW" (Dateiinhalte aus Browser, Mailprogramm …); null, wenn das
+        /// Format fehlt oder nicht lesbar ist. Aufbau: UINT Anzahl, dann je FILEDESCRIPTORW (592 Byte, Name ab 72).
+        /// </summary>
+        private static List<string>? ReadFileGroupDescriptorNames(System.Windows.IDataObject data)
+        {
+            const int DescriptorSize = 592, NameOffset = 72, NameChars = 260;
+            try
+            {
+                if (!data.GetDataPresent("FileGroupDescriptorW") || data.GetData("FileGroupDescriptorW") is not MemoryStream stream) return null;
+                var bytes = stream.ToArray();
+                if (bytes.Length < 4) return null;
+                long count = BitConverter.ToUInt32(bytes, 0);
+                if (count == 0 || count > 10000 || 4 + count * DescriptorSize > bytes.Length) return null;
+
+                var names = new List<string>();
+                for (int i = 0; i < count; i++)
+                {
+                    var name = System.Text.Encoding.Unicode.GetString(bytes, 4 + i * DescriptorSize + NameOffset, NameChars * 2);
+                    int end = name.IndexOf('\0');
+                    if (end >= 0) name = name[..end];
+                    // Unterordner-Einträge ("Ordner\Datei") gehören zum obersten Ordner
+                    var top = name.Split('\\', '/')[0];
+                    if (top.Length > 0) names.Add(top);
+                }
+                return names.Count > 0 ? names : null;
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         /// <summary>
         /// Über dem Papierkorb-Icon gibt der echte Papierkorb den Effekt vor (Dateien landen dort), sonst
         /// <see cref="ChooseDropEffect"/>. Wird nichts kopiert oder verschoben (virtuelle Objekte, Laufwerke,
         /// Elemente vom Desktop), meldet der Shade "Verknüpfen", damit die Quelle sicher nichts löscht.
+        /// Ohne Dateien (Browser-Bild, Link) entscheidet der Desktop-Ordner (<see cref="ForwardToDesktop"/>).
         /// </summary>
         private WpfDragDropEffects ChooseDropEffectOrForward(WpfDragEventArgs e)
         {
             var entries = _dragEntries ?? new List<DropEntry>();
+            if (entries.Count == 0) return ForwardToDesktop(e);
             var hit = GetItemAtCanvasPoint(e.GetPosition(IconsItemsControl));
             bool overRecycleBin = hit != null && VirtualShellItems.IsRecycleBin(hit.Model.TargetPath)
                 && entries.Any(d => !VirtualShellItems.IsVirtual(d.Path));
@@ -273,12 +364,30 @@ namespace DeskShades.Views
             var screenPt = PointToScreen(e.GetPosition(this));
             var entries = _dragEntries ?? GetDropEntries(e.Data);
             _dragEntries = entries;
-            var effect = entries.Count > 0 ? ChooseDropEffectOrForward(e) : WpfDragDropEffects.None;
+            var effect = ChooseDropEffectOrForward(e);
             _dragEntries = null;
             // Verschoben wird hier selbst (und erst verzögert): der Quelle nie „Move“ melden, sonst löscht sie
             // ihr Original evtl. selbst, bevor die Kopie fertig ist
             e.Effects = effect == WpfDragDropEffects.Move ? WpfDragDropEffects.None : effect;
             DropTargetHelperService.Drop(e.Data, screenPt, effect);
+
+            // Bild/Link aus dem Browser o. ä.: der Desktop legt die Datei an, der Shade übernimmt sie
+            if (IsForwardingToDesktop)
+            {
+                var comData = DropTargetHelperService.GetComDataObject(e.Data);
+                var device = PointToScreen(e.GetPosition(this));
+                var adoptPoint = e.GetPosition(IconsItemsControl);
+                var expectedNames = ReadFileGroupDescriptorNames(e.Data);
+                var before = new HashSet<string>(Directory.EnumerateFileSystemEntries(UserDesktopPath), StringComparer.OrdinalIgnoreCase);
+                e.Effects = comData != null && effect != WpfDragDropEffects.None
+                    ? (WpfDragDropEffects)_shellDropTarget!.Drop(comData, (int)e.KeyStates, (int)device.X, (int)device.Y, (int)e.AllowedEffects)
+                    : WpfDragDropEffects.None;
+                ReleaseShellDropTarget();
+                _rightButtonDrop = false;
+                DragDropLogger.Log($"[{Shade.Title}] Drop an den Desktop weitergereicht: Effekt={e.Effects}");
+                if (e.Effects != WpfDragDropEffects.None) await AdoptNewDesktopFilesAsync(before, adoptPoint, expectedNames);
+                return;
+            }
 
             // Abgelegt auf dem Papierkorb-Icon: der echte Papierkorb erledigt das Löschen (mit Rückgängig)
             if (_shellDropTarget != null)
@@ -366,17 +475,19 @@ namespace DeskShades.Views
 
                         // Vor der Dateioperation anmelden, damit der Auto-Organizer die neue Datei nicht "stiehlt"
                         app.RegisterManualDrop(targetName);
+                        bool moved;
                         try
                         {
-                            await Task.Run(() => FileTransferService.TransferToDesktop(sourcePath, targetPath, move));
+                            // Über Laufwerksgrenzen bleibt es eine Kopie, wenn nicht alles kopiert oder gelöscht werden konnte
+                            moved = await Task.Run(() => FileTransferService.TransferToDesktop(sourcePath, targetPath, move));
                         }
                         catch
                         {
                             app.UnregisterManualDrop(targetName);
                             throw;
                         }
-                        DragDropLogger.Log($"[{Shade.Title}] Datei {(move ? "verschoben" : "kopiert")}: '{sourcePath}' -> '{targetPath}'");
-                        if (move) action.Moved(sourcePath, targetPath);
+                        DragDropLogger.Log($"[{Shade.Title}] Datei {(moved ? "verschoben" : "kopiert")}: '{sourcePath}' -> '{targetPath}'");
+                        if (moved) action.Moved(sourcePath, targetPath);
                         else action.Copied(sourcePath, targetPath);
                         finalPath = targetPath;
                     }

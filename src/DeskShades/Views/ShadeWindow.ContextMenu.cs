@@ -105,6 +105,15 @@ namespace DeskShades.Views
             {
                 RenameItemFile(vm);
             }
+            else if (chosen == ShellContextMenuService.RESULT_DELETE)
+            {
+                // Wie Entf: nur Desktop-Dateien in den Papierkorb, Verknüpftes nur aus dem Shade nehmen
+                DeleteSelectedItems(permanent: (Keyboard.Modifiers & ModifierKeys.Shift) != 0);
+            }
+            else if (chosen == ShellContextMenuService.RESULT_CUT)
+            {
+                CopySelectionToClipboard(cut: true);
+            }
             else if (chosen == CMD_ICON_REMOVE)
             {
                 var undo = ShadeUndoAction.Begin("Remove", targets.Select(t => t.Model.TargetPath));

@@ -14,7 +14,9 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- DPI-Modus steht bewusst im Manifest (WPF, Per-Monitor V2); die WinForms-Empfehlung SetHighDpiMode passt nicht -->
     <NoWarn>$(NoWarn);WFO0003</NoWarn>
-    <Version>1.0.0</Version>
+    <!-- Einzige Versionsquelle. Jede neue Version: dritte Stelle +1 (1.0.1, 1.0.2 …);
+         zweite Stelle +1 (1.1.0) nur für ein Release auf GitHub. README-Zeile "Version:" mitziehen. -->
+    <Version>1.1.0</Version>
     <!-- Angaben in den Dateieigenschaften (Details) -->
     <Product>DeskShades</Product>
     <Company>3Draco</Company>
@@ -24,9 +26,9 @@
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <AssemblyTitle>DeskShades – desktop organizer</AssemblyTitle>
     <Description>Organizes Windows desktop icons in tinted, semi-transparent boxes (shades).</Description>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
-    <InformationalVersion>1.0.0</InformationalVersion>
+    <AssemblyVersion>$(Version).0</AssemblyVersion>
+    <FileVersion>$(Version).0</FileVersion>
+    <InformationalVersion>$(Version)</InformationalVersion>
   </PropertyGroup>
 
   <ItemGroup>

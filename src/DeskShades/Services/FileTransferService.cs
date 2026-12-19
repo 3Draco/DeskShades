@@ -25,8 +25,13 @@ namespace DeskShades.Services
             }
         }
 
-        internal static void CopyDirectory(string sourceDir, string targetDir)
+        /// <summary>Junction oder symbolische Verknüpfung (zeigt auf einen anderen Ort)?</summary>
+        internal static bool IsLink(string path) => new DirectoryInfo(path).LinkTarget != null;
+
+        /// <returns>true, wenn alles kopiert wurde; false, wenn Verknüpfungen (Junctions/Symlinks) übersprungen wurden.</returns>
+        internal static bool CopyDirectory(string sourceDir, string targetDir)
         {
+            bool complete = true;
             Directory.CreateDirectory(targetDir);
             foreach (var file in Directory.GetFiles(sourceDir))
             {
@@ -36,9 +41,15 @@ namespace DeskShades.Services
             {
                 // Junctions/Symlinks nicht verfolgen: sie können auf Elternordner zeigen (Endlosschleife)
                 // oder sind gesperrte Kompatibilitäts-Links wie "Anwendungsdaten" im Benutzerprofil.
-                if ((File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0) continue;
-                CopyDirectory(dir, Path.Combine(targetDir, Path.GetFileName(dir)));
+                // Andere Reparse-Ordner (z.B. OneDrive) sind echte Ordner und werden kopiert.
+                if (IsLink(dir))
+                {
+                    complete = false;
+                    continue;
+                }
+                complete &= CopyDirectory(dir, Path.Combine(targetDir, Path.GetFileName(dir)));
             }
+            return complete;
         }
 
         /// <summary>Liegt path gleich oder unterhalb von ancestor (normalisierte, vollständige Pfade)?</summary>
@@ -52,15 +63,19 @@ namespace DeskShades.Services
 
         /// <summary>
         /// Kopiert oder verschiebt eine Datei bzw. einen Ordner. Verschieben über Laufwerksgrenzen
-        /// (Umschalt gedrückt) wird als Kopieren + Löschen der Quelle umgesetzt.
+        /// (Umschalt gedrückt) wird als Kopieren + Löschen der Quelle umgesetzt - gelöscht wird nur, wenn die Kopie
+        /// vollständig ist. Sonst (übersprungene Verknüpfungen, Löschen scheitert) bleibt es eine Kopie.
         /// </summary>
-        internal static void TransferToDesktop(string sourcePath, string targetPath, bool move)
+        /// <returns>true, wenn die Quelle danach weg ist (verschoben); false bei einer Kopie.</returns>
+        internal static bool TransferToDesktop(string sourcePath, string targetPath, bool move)
         {
             bool isDirectory = Directory.Exists(sourcePath);
 
             // Desktop-Ordner selbst oder ein übergeordneter Ordner: das Ziel läge in der Quelle und
             // CopyDirectory würde die frisch angelegte Kopie immer wieder in sich selbst kopieren.
-            if (isDirectory && IsSameOrSubPath(targetPath, sourcePath))
+            // Ist die Quelle selbst eine Junction, zählt ihr echtes Ziel.
+            var realSource = isDirectory ? new DirectoryInfo(sourcePath).ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? sourcePath : sourcePath;
+            if (isDirectory && (IsSameOrSubPath(targetPath, sourcePath) || IsSameOrSubPath(targetPath, realSource)))
                 throw new IOException(LocalizationService.Instance.Get("Msg_DropTargetInsideSource"));
 
             bool sameVolume = string.Equals(Path.GetPathRoot(sourcePath), Path.GetPathRoot(targetPath), StringComparison.OrdinalIgnoreCase);
@@ -69,16 +84,38 @@ namespace DeskShades.Services
             {
                 if (isDirectory) Directory.Move(sourcePath, targetPath);
                 else File.Move(sourcePath, targetPath);
-                return;
+                return true;
             }
 
-            if (isDirectory) CopyDirectory(sourcePath, targetPath);
+            bool complete = true;
+            // Eine Junction als Quelle wird kopiert (ihr Inhalt), aber nie gelöscht
+            if (isDirectory) complete = CopyDirectory(sourcePath, targetPath) && !IsLink(sourcePath);
             else File.Copy(sourcePath, targetPath);
 
-            if (move)
+            if (!move || !complete) return false;
+            try
             {
-                if (isDirectory) Directory.Delete(sourcePath, recursive: true);
-                else File.Delete(sourcePath);
+                if (isDirectory)
+                {
+                    // Schreibgeschützte Dateien (z.B. .git\objects) ließen Directory.Delete sonst mittendrin abbrechen
+                    foreach (var file in Directory.EnumerateFiles(sourcePath, "*", SearchOption.AllDirectories))
+                    {
+                        var attributes = File.GetAttributes(file);
+                        if ((attributes & FileAttributes.ReadOnly) != 0) File.SetAttributes(file, attributes & ~FileAttributes.ReadOnly);
+                    }
+                    Directory.Delete(sourcePath, recursive: true);
+                }
+                else
+                {
+                    File.Delete(sourcePath);
+                }
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Die vollständige Kopie liegt auf dem Desktop; die Quelle bleibt (ggf. teilweise) stehen
+                System.Diagnostics.Debug.WriteLine($"Quelle nach dem Kopieren nicht gelöscht: {ex.Message}");
+                return !File.Exists(sourcePath) && !Directory.Exists(sourcePath);
             }
         }
 

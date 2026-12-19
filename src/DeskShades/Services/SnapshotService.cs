@@ -177,22 +177,26 @@ namespace DeskShades.Services
             try
             {
                 var json = File.ReadAllText(filePath);
-                
-                // Versuche SnapshotPayload Format
-                try
-                {
-                    var payload = JsonSerializer.Deserialize<SnapshotPayload>(json);
-                    if (payload?.Settings != null)
-                    {
-                        CoordinateMigration.Migrate(payload.Settings);
-                        return payload.Settings;
-                    }
-                }
-                catch { }
+                using var doc = JsonDocument.Parse(json);
+                if (doc.RootElement.ValueKind != JsonValueKind.Object) return null;
 
-                // Fallback reines AppSettings Format
-                var settings = JsonSerializer.Deserialize<AppSettings>(json);
-                if (settings != null) CoordinateMigration.Migrate(settings);
+                // Snapshot-Format (Info + Settings) oder reines AppSettings-Format (tägliche Backups). Ein Snapshot
+                // ohne verwertbare Settings ist ein Fehler - früher wurde daraus still eine leere Konfiguration,
+                // und „Wiederherstellen“ entfernte alle Shades.
+                AppSettings? settings;
+                if (doc.RootElement.TryGetProperty(nameof(SnapshotPayload.Settings), out _) || doc.RootElement.TryGetProperty(nameof(SnapshotPayload.Info), out _))
+                {
+                    settings = JsonSerializer.Deserialize<SnapshotPayload>(json)?.Settings;
+                }
+                else
+                {
+                    settings = JsonSerializer.Deserialize<AppSettings>(json);
+                }
+                if (settings == null) return null;
+
+                // Erst bereinigen (z.B. "Shades": null), dann umrechnen
+                SettingsSanitizer.Sanitize(settings);
+                CoordinateMigration.Migrate(settings);
                 return settings;
             }
             catch (Exception ex)

@@ -6,6 +6,7 @@ namespace DeskShades.Services
     public class DesktopHookService : IDisposable
     {
         private const int WH_MOUSE_LL = 14;
+        private const int WM_MOUSEMOVE = 0x0200;
         private const int WM_LBUTTONDOWN = 0x0201;
         private const int WM_LBUTTONUP = 0x0202;
 
@@ -35,8 +36,17 @@ namespace DeskShades.Services
         /// </summary>
         public event Action? DesktopMouseUp;
 
-        /// <summary>Linke Maustaste auf dem Desktop gedrückt (nicht auf einem Shade). Arbeit per BeginInvoke verschieben.</summary>
-        public event Action? DesktopMouseDown;
+        /// <summary>
+        /// Linke Maustaste auf dem Desktop gedrückt (nicht auf einem Shade), Bildschirmkoordinaten in physischen
+        /// Pixeln. Arbeit per BeginInvoke verschieben.
+        /// </summary>
+        public event Action<int, int>? DesktopMouseDown;
+
+        /// <summary>
+        /// Maus bewegt, während die links auf dem Desktop gedrückte Taste noch gehalten wird (Auswahlrahmen oder
+        /// Icon-Ziehen), Bildschirmkoordinaten. Feuert bei jeder Bewegung: Abonnenten bündeln selbst.
+        /// </summary>
+        public event Action<int, int>? DesktopDragMoved;
 
         private bool _leftDownOnDesktop;
 
@@ -168,11 +178,19 @@ namespace DeskShades.Services
 
         private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
         {
-            if (nCode >= 0 && wParam == (IntPtr)WM_LBUTTONDOWN)
+            if (nCode >= 0 && wParam == (IntPtr)WM_MOUSEMOVE)
+            {
+                if (_leftDownOnDesktop)
+                {
+                    var hookStruct = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
+                    DesktopDragMoved?.Invoke(hookStruct.pt.x, hookStruct.pt.y);
+                }
+            }
+            else if (nCode >= 0 && wParam == (IntPtr)WM_LBUTTONDOWN)
             {
                 var hookStruct = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
                 _leftDownOnDesktop = IsDesktopWindow(hookStruct.pt);
-                if (_leftDownOnDesktop) DesktopMouseDown?.Invoke();
+                if (_leftDownOnDesktop) DesktopMouseDown?.Invoke(hookStruct.pt.x, hookStruct.pt.y);
                 CheckForDesktopDoubleClick(hookStruct.pt);
             }
             else if (nCode >= 0 && wParam == (IntPtr)WM_LBUTTONUP)
@@ -212,29 +230,15 @@ namespace DeskShades.Services
             var hWnd = WindowFromPoint(pt);
             if (hWnd == IntPtr.Zero) return false;
 
-            var className = new StringBuilder(256);
-            GetClassName(hWnd, className, className.Capacity);
-            var cls = className.ToString();
-
-            // Bekannte Desktop-Klassennamen in Windows
-            if (cls == "Progman" || cls == "WorkerW" || cls == "SysListView32" || cls == "SHELLDLL_DefView")
-            {
-                return true;
-            }
-
-            // Ggf. Parent prüfen
+            // Entscheidend ist das Hauptfenster: SysListView32/SHELLDLL_DefView gibt es auch in regedit, alten
+            // Dateidialogen, 7-Zip … - dort darf ein Doppelklick die Shades nicht ausblenden und ein Auswahlrahmen
+            // keine Shade-Icons markieren. Auf dem Desktop liegen sie unter Progman bzw. WorkerW.
             var root = GetAncestor(hWnd, GA_ROOT);
-            if (root != IntPtr.Zero && root != hWnd)
-            {
-                GetClassName(root, className, className.Capacity);
-                var rootCls = className.ToString();
-                if (rootCls == "Progman" || rootCls == "WorkerW")
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            if (root == IntPtr.Zero) root = hWnd;
+            var className = new StringBuilder(256);
+            GetClassName(root, className, className.Capacity);
+            var rootCls = className.ToString();
+            return rootCls == "Progman" || rootCls == "WorkerW";
         }
 
         public void Dispose()

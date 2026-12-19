@@ -147,10 +147,34 @@ namespace DeskShades.Tests
             CreateJunction(Path.Combine(source, "Schleife"), source);
             var target = _temp.Combine("Ziel");
 
-            FileTransferService.CopyDirectory(source, target);
+            bool complete = FileTransferService.CopyDirectory(source, target);
 
             Assert.True(File.Exists(Path.Combine(target, "a.txt")));
             Assert.False(Directory.Exists(Path.Combine(target, "Schleife")));
+            // Übersprungen: beim Verschieben über Laufwerke darf die Quelle dann nicht gelöscht werden
+            Assert.False(complete);
+        }
+
+        [Fact]
+        public void CopyDirectory_WithoutLinks_IsComplete()
+        {
+            _temp.CreateFile(@"Quelle\Unter\a.txt");
+            Assert.True(FileTransferService.CopyDirectory(_temp.Combine("Quelle"), _temp.Combine("Ziel")));
+        }
+
+        [Fact]
+        public void TransferToDesktop_JunctionAsSource_TargetInsideRealFolder_Throws()
+        {
+            // Junction auf das „Profil“, Ziel liegt im echten Profil: ohne Auflösen endlose Kopie in sich selbst
+            var profile = _temp.CreateDirectory("Profil");
+            _temp.CreateFile(@"Profil\a.txt");
+            var link = _temp.Combine("Link");
+            CreateJunction(link, profile);
+            var target = Path.Combine(profile, "Desktop", "Link");
+            Directory.CreateDirectory(Path.Combine(profile, "Desktop"));
+
+            Assert.Throws<IOException>(() => FileTransferService.TransferToDesktop(link, target, move: false));
+            Assert.False(Directory.Exists(target));
         }
 
         private static void CreateJunction(string link, string target)

@@ -49,12 +49,15 @@ namespace DeskShades.Services
             _languages.Clear();
 
             var langDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "lang");
+#if DEBUG
             if (!Directory.Exists(langDir))
             {
-                // Fallback: versuche Projekt-Pfad
+                // Fallback beim Entwickeln: Projekt-Pfad. Im Release nie aus dem Arbeitsverzeichnis laden
+                // (das kann beim Start ein beliebiger fremder Ordner sein).
                 var projectDir = Path.Combine(Directory.GetCurrentDirectory(), "lang");
                 if (Directory.Exists(projectDir)) langDir = projectDir;
             }
+#endif
 
             if (Directory.Exists(langDir))
             {
@@ -67,6 +70,8 @@ namespace DeskShades.Services
                         var lang = JsonSerializer.Deserialize<LanguageInfo>(json);
                         if (lang != null && !string.IsNullOrWhiteSpace(lang.Culture))
                         {
+                            // "Strings": null in einer (fremden/defekten) Sprachdatei ließ sonst jeden Text-Abruf abstürzen
+                            lang.Strings ??= new();
                             _languages[lang.Culture] = lang;
                         }
                     }

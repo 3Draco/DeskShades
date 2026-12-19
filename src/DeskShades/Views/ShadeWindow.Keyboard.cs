@@ -160,6 +160,9 @@ namespace DeskShades.Views
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
             if (paths.Count == 0) return;
+            // Wie beim Herausziehen: verschieben nur Dateien direkt auf dem Desktop. Verknüpfte Ziele (z.B. ein
+            // Ordner auf D:) würde der Explorer beim Einfügen sonst vom Original weg verschieben.
+            if (cut && !paths.All(IsOnDesktop)) cut = false;
 
             var files = new StringCollection();
             files.AddRange(paths.ToArray());

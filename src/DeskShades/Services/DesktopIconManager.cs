@@ -205,19 +205,18 @@ namespace DeskShades.Services
                 }
             }
 
-            // 2. Suche über WorkerW (Windows 10/11 Wallpaper Layer)
+            // 2. Suche über WorkerW (Windows 10/11 Wallpaper Layer). Nur WorkerW-Fenster: Auch alte Dateidialoge
+            // haben ein SHELLDLL_DefView mit Liste - deren Symbole dürfen nie versteckt oder verschoben werden.
             if (hDesktop == IntPtr.Zero)
             {
-                EnumWindows((hwnd, lParam) =>
+                IntPtr worker = IntPtr.Zero;
+                while ((worker = FindWindowEx(IntPtr.Zero, worker, "WorkerW", null)) != IntPtr.Zero)
                 {
-                    IntPtr shellView = FindWindowEx(hwnd, IntPtr.Zero, "SHELLDLL_DefView", null);
-                    if (shellView != IntPtr.Zero)
-                    {
-                        hDesktop = FindWindowEx(shellView, IntPtr.Zero, "SysListView32", null);
-                        return false; // Stop enumeration
-                    }
-                    return true;
-                }, IntPtr.Zero);
+                    IntPtr shellView = FindWindowEx(worker, IntPtr.Zero, "SHELLDLL_DefView", null);
+                    if (shellView == IntPtr.Zero) continue;
+                    hDesktop = FindWindowEx(shellView, IntPtr.Zero, "SysListView32", null);
+                    if (hDesktop != IntPtr.Zero) break;
+                }
             }
 
             return hDesktop;

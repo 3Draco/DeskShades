@@ -19,6 +19,9 @@ namespace DeskShades.Services
 
         /// <summary>Wird zurückgegeben, wenn der Benutzer "Umbenennen" gewählt hat (muss DeskShades selbst erledigen).</summary>
         public const int RESULT_RENAME = -2;
+        /// <summary>"Löschen" bzw. "Ausschneiden" gewählt: erledigt DeskShades wie Entf bzw. Strg+X.</summary>
+        public const int RESULT_DELETE = -3;
+        public const int RESULT_CUT = -4;
         public const int RESULT_NONE = -1;
 
         public record CustomAction(int Id, string Title, IReadOnlyList<CustomAction>? Children = null)
@@ -150,6 +153,10 @@ namespace DeskShades.Services
 
                 // Umbenennen braucht die Inline-Bearbeitung des Explorers - übernimmt DeskShades selbst
                 if (string.Equals(verb, "rename", StringComparison.OrdinalIgnoreCase)) return RESULT_RENAME;
+                // Löschen/Ausschneiden würde die Shell auch auf verknüpfte Ziele außerhalb des Desktops anwenden
+                // (z.B. einen ganzen Ordner auf D: in den Papierkorb) - DeskShades fasst nur Desktop-Dateien an
+                if (string.Equals(verb, "delete", StringComparison.OrdinalIgnoreCase)) return RESULT_DELETE;
+                if (string.Equals(verb, "cut", StringComparison.OrdinalIgnoreCase)) return RESULT_CUT;
 
                 var invoke = new CMINVOKECOMMANDINFOEX
                 {

@@ -181,6 +181,7 @@
     "Undo_NotInRecycleBin": "no longer found in the recycle bin",
     "Undo_TargetExists": "an item with this name already exists at the target",
     "Undo_SourceMissing": "the item no longer exists",
+    "Undo_KeptCopy": "only copied – the original still exists (links inside the folder or it could not be deleted)",
     "Undo_FolderMissing": "the original folder no longer exists",
     "Organize_NoInbox": "(none)",
     "Organize_RulesHint": "Shades or tabs with rules (e.g. .stl) get matching files first – the main inbox only gets the rest. Set rules in the shade dialog or by right-clicking a tab.",
